@@ -1,0 +1,63 @@
+# ACREL AMC72L-E4/KC(II) — register map per ACREL AMC series manual
+# (DPT/DCT=0x0023, DPQ=0x0024, PT=0x0003, CT=0x0004, UAN=0x0025, F=0x003E, E=0x003F uint32).
+key: amc72l-bench-01
+name: "Panel A — Incoming"
+driver: acrel_amc
+transport: rtu
+connection:
+  port: ""                 # auto-detect USB-RS485 if empty (e.g. /dev/cu.usbserial-*)
+  baud: 9600
+  bytesize: 8
+  parity: N
+  stopbits: 1
+  unit_id: 1
+  timeout_ms: 800
+  retries: 2
+poll_interval_ms: 2000
+energy_interval_ms: 10000
+tags:
+  # scaling registers (hidden; raw values feed the scale expressions)
+  - {key: dpt, name: "Voltage DP", register: 0x0023, reg_type: uint16, part: high, scale: "1", unit: "", decimals: 0, hidden: true, fallback: 3}
+  - {key: dct, name: "Current DP", register: 0x0023, reg_type: uint16, part: low,  scale: "1", unit: "", decimals: 0, hidden: true, fallback: 1}
+  - {key: dpq, name: "Power DP",   register: 0x0024, reg_type: uint16, part: high, scale: "1", unit: "", decimals: 0, hidden: true, fallback: 4}
+  - {key: pt,  name: "PT ratio",   register: 0x0003, reg_type: uint16, scale: "1", unit: "", decimals: 0, hidden: true, fallback: 1}
+  - {key: ct,  name: "CT ratio",   register: 0x0004, reg_type: uint16, scale: "1", unit: "", decimals: 0, hidden: true, fallback: 1}
+
+  # phase-to-neutral voltages
+  - {key: uan, name: "Voltage A-N", register: 0x0025, reg_type: uint16, scale: "10^({dpt}-4)", unit: "V", decimals: 1, min: 0, max: 300, group: "Voltage", sort: 1}
+  - {key: ubn, name: "Voltage B-N", register: 0x0026, reg_type: uint16, scale: "10^({dpt}-4)", unit: "V", decimals: 1, min: 0, max: 300, group: "Voltage", sort: 2}
+  - {key: ucn, name: "Voltage C-N", register: 0x0027, reg_type: uint16, scale: "10^({dpt}-4)", unit: "V", decimals: 1, min: 0, max: 300, group: "Voltage", sort: 3}
+  # line-to-line voltages
+  - {key: uab, name: "Voltage A-B", register: 0x0028, reg_type: uint16, scale: "10^({dpt}-4)", unit: "V", decimals: 1, min: 0, max: 600, group: "Voltage", sort: 4}
+  - {key: ubc, name: "Voltage B-C", register: 0x0029, reg_type: uint16, scale: "10^({dpt}-4)", unit: "V", decimals: 1, min: 0, max: 600, group: "Voltage", sort: 5}
+  - {key: uca, name: "Voltage C-A", register: 0x002A, reg_type: uint16, scale: "10^({dpt}-4)", unit: "V", decimals: 1, min: 0, max: 600, group: "Voltage", sort: 6}
+
+  # currents
+  - {key: ia, name: "Current A", register: 0x002B, reg_type: uint16, scale: "10^({dct}-4)", unit: "A", decimals: 2, min: 0, max: 10, group: "Current", sort: 1}
+  - {key: ib, name: "Current B", register: 0x002C, reg_type: uint16, scale: "10^({dct}-4)", unit: "A", decimals: 2, min: 0, max: 10, group: "Current", sort: 2}
+  - {key: ic, name: "Current C", register: 0x002D, reg_type: uint16, scale: "10^({dct}-4)", unit: "A", decimals: 2, min: 0, max: 10, group: "Current", sort: 3}
+
+  # active power (per phase + total)
+  - {key: pa,   name: "Power A", register: 0x002E, reg_type: uint16, scale: "10^({dpq}-4)", unit: "W", decimals: 0, group: "Power", sort: 1}
+  - {key: pb,   name: "Power B", register: 0x002F, reg_type: uint16, scale: "10^({dpq}-4)", unit: "W", decimals: 0, group: "Power", sort: 2}
+  - {key: pc,   name: "Power C", register: 0x0030, reg_type: uint16, scale: "10^({dpq}-4)", unit: "W", decimals: 0, group: "Power", sort: 3}
+  - {key: psum, name: "Active power total", register: 0x0031, reg_type: uint16, scale: "10^({dpq}-4)", unit: "W", decimals: 0, group: "Power", sort: 4}
+
+  # reactive power (per phase + total)
+  - {key: qsum, name: "Reactive power total", register: 0x0035, reg_type: uint16, scale: "10^({dpq}-4)", unit: "var", decimals: 0, group: "Power", sort: 6}
+
+  # apparent power (per phase + total)
+  - {key: ssum, name: "Apparent power total", register: 0x0039, reg_type: uint16, scale: "10^({dpq}-4)", unit: "VA", decimals: 0, group: "Power", sort: 7}
+
+  # power factor (per phase + total), raw x 0.001
+  - {key: pfa,   name: "PF A",   register: 0x003A, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: -1, max: 1, group: "Power", sort: 8}
+  - {key: pfb,   name: "PF B",   register: 0x003B, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: -1, max: 1, group: "Power", sort: 9}
+  - {key: pfc,   name: "PF C",   register: 0x003C, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: -1, max: 1, group: "Power", sort: 10}
+  - {key: pfsum, name: "PF total", register: 0x003D, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: -1, max: 1, group: "Power", sort: 11}
+
+  # frequency
+  - {key: f, name: "Frequency", register: 0x003E, reg_type: uint16, scale: "0.01", unit: "Hz", decimals: 2, min: 45, max: 65, group: "Power", sort: 12}
+
+  # energy (uint32, high word first), slow lane
+  - {key: eimp, name: "Import energy", register: 0x003F, reg_type: uint32, word_order: high_first, scale: "0.001*{pt}*{ct}", unit: "kWh", decimals: 2, group: "Energy", sort: 1, interval_ms: 10000}
+  - {key: eexp, name: "Export energy", register: 0x0041, reg_type: uint32, word_order: high_first, scale: "0.001*{pt}*{ct}", unit: "kWh", decimals: 2, group: "Energy", sort: 2, interval_ms: 10000}
