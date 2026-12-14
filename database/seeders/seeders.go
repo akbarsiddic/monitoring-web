@@ -3,9 +3,11 @@ package seeders
 import (
 	"context"
 
+	"go.laravel.com/hash"
+	"go.laravel.com/model"
+
 	laravel "go.laravel.com"
 
-	"app/database/factories"
 	"app/models"
 )
 
@@ -14,12 +16,46 @@ var All = []laravel.Seeder{
 }
 
 func database(ctx context.Context) error {
-	// _, err := factories.User.CreateMany(ctx, 10)
+	return seedUsers(ctx)
+}
 
-	_, err := factories.User.Create(ctx, func(user *models.User) {
-		user.Name = "Test User"
-		user.Email = "test@example.com"
-	})
+func seedUsers(ctx context.Context) error {
+	seed := []struct {
+		Name     string
+		Email    string
+		Password string
+		Role     string
+	}{
+		{"Admin", "admin@example.com", "password", "admin"},
+		{"Engineer", "engineer@example.com", "password", "engineer"},
+		{"Operator", "operator@example.com", "password", "operator"},
+		{"Viewer", "viewer@example.com", "password", "viewer"},
+	}
 
-	return err
+	for _, account := range seed {
+		exists, err := model.Query[models.User]().WhereEq("email", account.Email).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if exists {
+			continue
+		}
+
+		password, err := hash.Make(ctx, account.Password)
+		if err != nil {
+			return err
+		}
+
+		user := models.User{
+			Name:     account.Name,
+			Email:    account.Email,
+			Password: password,
+			Role:     account.Role,
+		}
+		if err := model.Create(ctx, &user); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
