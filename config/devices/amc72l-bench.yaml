@@ -1,5 +1,8 @@
-# ACREL AMC72L-E4/KC(II) — register map per ACREL AMC series manual
-# (DPT/DCT=0x0023, DPQ=0x0024, PT=0x0003, CT=0x0004, UAN=0x0025, F=0x003E, E=0x003F uint32).
+# ACREL AMC72L-E4/KC(II) — verified against the AMC series manual (6.1 register listing,
+# 6.2.2 conversion formulas). Primary-side power parameters.
+#   DPT=0x0023 hi, DCT=0x0023 lo, DPQ=0x0024 hi, PT=0x0003, CT=0x0004.
+#   U=val*10^(DPT-4), I=val*10^(DCT-4), P/Q=val*10^(DPQ-4), PF=val/1000, F=val/100,
+#   E(32-bit, high word first)=val/1000*PT*CT.
 key: amc72l-bench-01
 name: "Panel A — Incoming"
 driver: acrel_amc
@@ -37,26 +40,32 @@ tags:
   - {key: ib, name: "Current B", register: 0x002C, reg_type: uint16, scale: "10^({dct}-4)", unit: "A", decimals: 2, min: 0, max: 10, group: "Current", sort: 2}
   - {key: ic, name: "Current C", register: 0x002D, reg_type: uint16, scale: "10^({dct}-4)", unit: "A", decimals: 2, min: 0, max: 10, group: "Current", sort: 3}
 
-  # active power (per phase + total)
+  # active power
   - {key: pa,   name: "Power A", register: 0x002E, reg_type: uint16, scale: "10^({dpq}-4)", unit: "W", decimals: 0, group: "Power", sort: 1}
   - {key: pb,   name: "Power B", register: 0x002F, reg_type: uint16, scale: "10^({dpq}-4)", unit: "W", decimals: 0, group: "Power", sort: 2}
   - {key: pc,   name: "Power C", register: 0x0030, reg_type: uint16, scale: "10^({dpq}-4)", unit: "W", decimals: 0, group: "Power", sort: 3}
   - {key: psum, name: "Active power total", register: 0x0031, reg_type: uint16, scale: "10^({dpq}-4)", unit: "W", decimals: 0, group: "Power", sort: 4}
 
-  # reactive power (per phase + total)
-  - {key: qsum, name: "Reactive power total", register: 0x0035, reg_type: uint16, scale: "10^({dpq}-4)", unit: "var", decimals: 0, group: "Power", sort: 6}
+  # reactive power
+  - {key: qa,   name: "Reactive power A", register: 0x0032, reg_type: uint16, scale: "10^({dpq}-4)", unit: "var", decimals: 0, group: "Power", sort: 5}
+  - {key: qb,   name: "Reactive power B", register: 0x0033, reg_type: uint16, scale: "10^({dpq}-4)", unit: "var", decimals: 0, group: "Power", sort: 6}
+  - {key: qc,   name: "Reactive power C", register: 0x0034, reg_type: uint16, scale: "10^({dpq}-4)", unit: "var", decimals: 0, group: "Power", sort: 7}
+  - {key: qsum, name: "Reactive power total", register: 0x0035, reg_type: uint16, scale: "10^({dpq}-4)", unit: "var", decimals: 0, group: "Power", sort: 8}
 
-  # apparent power (per phase + total)
-  - {key: ssum, name: "Apparent power total", register: 0x0039, reg_type: uint16, scale: "10^({dpq}-4)", unit: "VA", decimals: 0, group: "Power", sort: 7}
+  # power factor (raw 0-1000 -> 0.000-1.000)
+  - {key: pfa,   name: "PF A",   register: 0x0036, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: 0, max: 1, group: "Power", sort: 9}
+  - {key: pfb,   name: "PF B",   register: 0x0037, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: 0, max: 1, group: "Power", sort: 10}
+  - {key: pfc,   name: "PF C",   register: 0x0038, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: 0, max: 1, group: "Power", sort: 11}
+  - {key: pfsum, name: "PF total", register: 0x0039, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: 0, max: 1, group: "Power", sort: 12}
 
-  # power factor (per phase + total), raw x 0.001
-  - {key: pfa,   name: "PF A",   register: 0x003A, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: -1, max: 1, group: "Power", sort: 8}
-  - {key: pfb,   name: "PF B",   register: 0x003B, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: -1, max: 1, group: "Power", sort: 9}
-  - {key: pfc,   name: "PF C",   register: 0x003C, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: -1, max: 1, group: "Power", sort: 10}
-  - {key: pfsum, name: "PF total", register: 0x003D, reg_type: uint16, scale: "0.001", unit: "", decimals: 3, min: -1, max: 1, group: "Power", sort: 11}
+  # apparent power
+  - {key: sa,   name: "Apparent power A", register: 0x003A, reg_type: uint16, scale: "10^({dpq}-4)", unit: "VA", decimals: 0, group: "Power", sort: 13}
+  - {key: sb,   name: "Apparent power B", register: 0x003B, reg_type: uint16, scale: "10^({dpq}-4)", unit: "VA", decimals: 0, group: "Power", sort: 14}
+  - {key: sc,   name: "Apparent power C", register: 0x003C, reg_type: uint16, scale: "10^({dpq}-4)", unit: "VA", decimals: 0, group: "Power", sort: 15}
+  - {key: ssum, name: "Apparent power total", register: 0x003D, reg_type: uint16, scale: "10^({dpq}-4)", unit: "VA", decimals: 0, group: "Power", sort: 16}
 
   # frequency
-  - {key: f, name: "Frequency", register: 0x003E, reg_type: uint16, scale: "0.01", unit: "Hz", decimals: 2, min: 45, max: 65, group: "Power", sort: 12}
+  - {key: f, name: "Frequency", register: 0x003E, reg_type: uint16, scale: "0.01", unit: "Hz", decimals: 2, min: 45, max: 65, group: "Power", sort: 17}
 
   # energy (uint32, high word first), slow lane
   - {key: eimp, name: "Import energy", register: 0x003F, reg_type: uint32, word_order: high_first, scale: "0.001*{pt}*{ct}", unit: "kWh", decimals: 2, group: "Energy", sort: 1, interval_ms: 10000}
