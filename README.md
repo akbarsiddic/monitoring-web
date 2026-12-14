@@ -1,34 +1,92 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Web Monitoring
 
-## About Laravel
+Read-only industrial IoT monitoring for Modbus RTU devices. Polls a power meter
+(ACREL AMC72L) and a temperature/humidity sensor over USB-RS485, stores every reading with a
+quality flag, shows live values in under a second, keeps history with charts and exports, and
+raises alarms with hysteresis and offline detection.
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+**Deliberately read-only** — the poller has no write code path (no FC05/06/15/16). Monitoring is
+Modbus; control is a PLC.
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+## Architecture
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```
+AMC72L ──┐                                   ┌─────────────────────────────┐
+          │ RS485/USB                         │  PostgreSQL 16  (config +   │
+humidity ─┘   ┌──────────────┐  samples       │   time-series)              │
+              │ poller       ├───────────────►│                             │
+(real or      │ (Python,     │  last-values   │  Redis 7     (live + pub/sub)│
+ simulated)   │  pymodbus)   ├───────────────►│                             │
+              └──────┬───────┘                └──────────────▲──────────────┘
+                     │ HTTP 127.0.0.1:8001                    │
+                     ▼                                        │
+              ┌───────────────────────────────────────────────┴──────────────┐
+              │  Laravel Go app (control plane + data plane + Inertia/React)  │
+              │  auth/RBAC · devices/tags · series API · alarm engine · UI    │
+              └───────────────────────────────────────────────────────────────┘
+```
 
-## Learning Laravel
+- **poller** (Python 3.9+, pymodbus) — owns the serial port, block-reads, scales, validates,
+  writes samples to Postgres and last-values to Redis. Runs on the **host** (Docker on macOS
+  cannot pass through USB serial).
+- **app** (Laravel Go) — the product: auth/RBAC, device/tag CRUD, history aggregation, alarms,
+  audit, and the Inertia + React UI.
+- **simulator** (Python) — a virtual Modbus RTU slave over a PTY with fault injection, so the
+  whole stack runs without hardware.
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+## Quickstart
 
-## Code of Conduct
+```bash
+# 1. infrastructure (Postgres + Redis)
+make up
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# 2. database
+make migrate
+make seed          # admin + demo users, devices/tags from config/devices/*.yaml
 
-## Security Vulnerabilities
+# 3. app (terminal 1) — hot reload + Vite
+make dev
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# 4. simulator (terminal 2) — a virtual AMC72L + humidity sensor
+make sim
 
-## License
+# 5. poller (terminal 3)
+make poller
+```
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Open http://localhost:8000 and log in as `admin@example.com` / `password`.
+
+### Real devices (USB-RS485)
+
+1. Plug the USB-RS485 adapter into the Mac. The poller auto-detects `/dev/cu.usbserial-*`
+   (CH340/FTDI/CP210x). Confirm with `ls /dev/cu.*`.
+2. Wire A/B (and GND if present) to the device's RS485 A/B. Match baud/parity/unit id in
+   `config/devices/*.yaml` (AMC72L default: 9600 8N1, unit id 1; see the device's front panel).
+3. `make poller` — live values appear within one poll interval. Use **Devices → test read** to
+   compare every tag against the meter's own display before trusting it.
+
+The humidity sensor is a *generic* profile (temp `0x0000`÷10, RH `0x0001`÷10, FC03) — edit its
+registers/scale/unit-id in the UI if your model differs.
+
+## Login & roles
+
+| Role | Can |
+| --- | --- |
+| viewer | dashboard, live, history, alarms |
+| operator | + ack/silence alarms, export |
+| engineer | + device/tag/rule CRUD, test-read, bus scan, simulator |
+| admin | + users, audit log, settings |
+
+Seeded users: `admin@example.com`, `engineer@example.com`, `operator@example.com`,
+`viewer@example.com` (password `password`).
+
+## Make targets
+
+`up`/`down` (infra) · `migrate` · `seed` · `dev` · `build` · `poller` · `sim` · `test` · `clean`.
+
+## Docs
+
+- `PRD-WEB-MONITORING.md` — the full product spec.
+- `docs/CONTRACT.md` — schema, Redis keys, API, and Inertia props (the integration contract).
+- `docs/DEMO-SCRIPT.md` — step-by-step verification for the hardware demo.
+- `DECISIONS.md` — architecture decisions and why.
