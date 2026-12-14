@@ -241,3 +241,46 @@ test-read, scan, simulator; `admin` + users, audit, settings. Enforce via polici
 
 Store everything in UTC. Render in `Asia/Jakarta` on the frontend. Use `date.Now(ctx)` in Go, not
 `time.Now()`.
+
+## 9. Exact Inertia prop JSON shapes
+
+Backend (Go) and frontend (TS) must agree on these. Timestamps serialize as RFC3339 (UTC).
+
+```jsonc
+// DeviceSummary (dashboard list, devices index, show)
+{ "id": 1, "key": "amc72l-bench-01", "name": "Panel A — Incoming", "driver": "acrel_amc",
+  "transport": "rtu", "status": "online", "enabled": true, "last_seen_at": "2026-12-14T14:00:00Z",
+  "poll_interval_ms": 2000,
+  "tags": [ { "id": 1, "key": "uan", "name": "Voltage A-N", "unit": "V", "decimals": 1,
+              "display_group": "Voltage", "sort": 1, "hidden": false } ] }
+
+// Tag (full, devices/edit + show)
+{ "id": 1, "device_id": 1, "key": "uan", "name": "Voltage A-N", "unit": "V", "decimals": 1,
+  "min": 0, "max": 300, "register": 37, "reg_type": "uint16", "word_order": "high_first",
+  "part": null, "scale": "10^({dpt}-4)", "interval_ms": 0, "display_group": "Voltage",
+  "sort": 1, "hidden": false }
+
+// Live snapshot (devices/show initial + /api/live)
+{ "devices": { "amc72l-bench-01": { "status": "online", "last_seen": "2026-12-14T14:00:00Z",
+    "tags": { "uan": { "v": 227.8, "s": "GOOD", "ts": "2026-12-14T14:00:00Z" } } } } }
+
+// Series point: [epochMs, value|null]. null marks non-GOOD gap.
+// /api/series response
+{ "series": [ { "tag_id": 1, "points": [ [1734181200000, 227.8], [1734181201000, null] ] } ] }
+
+// Alarm
+{ "id": 1, "device_id": 1, "tag_id": 1, "state": "raised", "severity": "critical",
+  "raised_at": "2026-12-14T14:00:00Z", "acked_at": null, "cleared_at": null,
+  "value_at_raise": 268.4, "message": "Frequency high", "device_key": "amc72l-bench-01",
+  "tag_key": "f", "tag_name": "Frequency" }
+```
+
+Dashboard props: `{ devices: DeviceSummary[], alarms: Alarm[] }`.
+Devices/Show props: `{ device: DeviceSummary, tags: Tag[], live: <snapshot for this device>,
+sparkline: { "uan": [ [ts, v|null], ... ] } }` (sparkline = last 5 min raw, per tag key).
+History/Index props: `{ devices: [{id,key,name}], tags: [{id,device_id,key,name,unit,decimals}] }`.
+Alarms/Index props: `{ alarms: Alarm[] }`.
+Simulator/Index props: `{ devices: [{id,key,name,transport}], behaviors: ["normal","load_steps","fault_stuck","fault_silent","fault_garbage","fault_scaling"] }`.
+Settings/Index props: `{ tariff: {id,name,price_per_kwh,currency}|null }`.
+Users/Index props: `{ users: [{id,name,email,role}] }`.
+AuditLogs/Index props: `{ logs: [{id,user_id,action,subject_type,subject_id,ip,created_at}] }`.
