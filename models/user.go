@@ -41,3 +41,7 @@ func (u User) AuthRememberToken() string {
 func CurrentUser(ctx context.Context) *User {
 	return auth.User[User](ctx)
 }
+
+func (u User) IsAdmin() bool    { return u.Role == "admin" }
+func (u User) IsEngineer() bool { return u.Role == "engineer" }
+func (u User) IsOperator() bool { return u.Role == "operator" }
