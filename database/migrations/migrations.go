@@ -16,4 +16,5 @@ var All = []db.Migration{
 	{Name: "2026_12_14_000007_create_audit_logs_table", Run: createAuditLogsTable},
 	{Name: "2026_12_14_000008_create_tariffs_table", Run: createTariffsTable},
 	{Name: "2026_12_14_000009_create_device_status_events_table", Run: createDeviceStatusEventsTable},
+	{Name: "2026_12_14_000010_add_fallback_to_tags_table", Run: addFallbackToTagsTable},
 }

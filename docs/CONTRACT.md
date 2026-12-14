@@ -61,6 +61,7 @@ Timestamps are `timestamptz`. All `id` columns are `BIGSERIAL`.
 | display_group | varchar default 'default' | |
 | sort | int default 0 | |
 | hidden | bool default false | scaling tags are hidden |
+| fallback | double null | value used when a scaling register read fails (never 0) |
 
 Add a `hidden` boolean column (migration 000010) — see §6 checklist. The seed writes it.
 
