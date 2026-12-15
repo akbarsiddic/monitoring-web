@@ -2,20 +2,44 @@
 # 0x0001 = temperature, 0x0002 = humidity, both x10. 0x0000 is not implemented and
 # answers exception 0x02 — do not "fix" the offset.
 key: humidity-bench-01
-name: "Ambient humidity"
+name: 'Ambient humidity'
 driver: generic_humidity
 transport: rtu
 connection:
-  port: ""                 # auto-detect only when exactly one USB-RS485 adapter is present
-  baud: 9600
-  bytesize: 8
-  parity: N
-  stopbits: 1
-  unit_id: 1
-  fc: 4                    # measurements are input registers on this device
-  timeout_ms: 800
-  retries: 2
+    port: '' # auto-detect only when exactly one USB-RS485 adapter is present
+    baud: 9600
+    bytesize: 8
+    parity: N
+    stopbits: 1
+    unit_id: 1
+    fc: 4 # measurements are input registers on this device
+    timeout_ms: 800
+    retries: 2
 poll_interval_ms: 2000
 tags:
-  - {key: temp, name: "Temperature", register: 0x0001, reg_type: int16, scale: "0.1", unit: "°C", decimals: 1, min: -40, max: 85, group: "Climate", sort: 1}
-  - {key: rh, name: "Relative humidity", register: 0x0002, reg_type: uint16, scale: "0.1", unit: "%", decimals: 1, min: 0, max: 100, group: "Climate", sort: 2}
+    - {
+          key: temp,
+          name: 'Temperature',
+          register: 0x0001,
+          reg_type: int16,
+          scale: '0.1',
+          unit: '°C',
+          decimals: 1,
+          min: -40,
+          max: 85,
+          group: 'Climate',
+          sort: 1,
+      }
+    - {
+          key: rh,
+          name: 'Relative humidity',
+          register: 0x0002,
+          reg_type: uint16,
+          scale: '0.1',
+          unit: '%',
+          decimals: 1,
+          min: 0,
+          max: 100,
+          group: 'Climate',
+          sort: 2,
+      }
