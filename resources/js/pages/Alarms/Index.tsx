@@ -2,7 +2,6 @@ import { Link, usePage } from '@inertiajs/react';
 import AlarmBadge from '../../components/AlarmBadge';
 import EmptyState from '../../components/EmptyState';
 import PageHeader from '../../components/PageHeader';
-import StatusBadge from '../../components/StatusBadge';
 import Authenticated from '../../layouts/Authenticated';
 import { formatAbsoluteJakarta, formatRelative } from '../../lib/format';
 import type { Alarm, AlarmState, PageComponent, Role, SharedPageProps } from '../../types';
@@ -11,10 +10,22 @@ interface Props {
     alarms: Alarm[];
 }
 
-function stateBadge(state: AlarmState) {
-    if (state === 'raised') return <StatusBadge status="BAD" />;
-    if (state === 'acked') return <StatusBadge status="STALE" />;
-    return <StatusBadge status="GOOD" />;
+const STATE_META: Record<AlarmState, { label: string; classes: string }> = {
+    raised: { label: 'Active', classes: 'bg-red-500/10 text-red-300 ring-red-500/30' },
+    acked: { label: 'Acknowledged', classes: 'bg-amber-500/10 text-amber-300 ring-amber-500/30' },
+    cleared: { label: 'Cleared', classes: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/30' },
+};
+
+function StateBadge({ state }: { state: AlarmState }) {
+    const meta = STATE_META[state] ?? STATE_META.raised;
+
+    return (
+        <span
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${meta.classes}`}
+        >
+            {meta.label}
+        </span>
+    );
 }
 
 const AlarmsIndex: PageComponent<Props> = ({ alarms }) => {
@@ -36,7 +47,7 @@ const AlarmsIndex: PageComponent<Props> = ({ alarms }) => {
                                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <AlarmBadge severity={alarm.severity} />
-                                        {stateBadge(alarm.state)}
+                                        <StateBadge state={alarm.state} />
                                         <span className="min-w-0 flex-1 truncate text-sm font-medium text-gray-100">
                                             {alarm.message}
                                         </span>
@@ -45,7 +56,12 @@ const AlarmsIndex: PageComponent<Props> = ({ alarms }) => {
                                         <span className="font-mono">{alarm.device_key}</span>
                                         {alarm.tag_name ? <span>{alarm.tag_name}</span> : null}
                                         {alarm.value_at_raise !== null ? (
-                                            <span>value {alarm.value_at_raise}</span>
+                                            <span>
+                                                value{' '}
+                                                {alarm.value_at_raise.toLocaleString('en-US', {
+                                                    maximumFractionDigits: 2,
+                                                })}
+                                            </span>
                                         ) : null}
                                         <span title={formatAbsoluteJakarta(alarm.raised_at)}>
                                             raised {formatRelative(alarm.raised_at)}

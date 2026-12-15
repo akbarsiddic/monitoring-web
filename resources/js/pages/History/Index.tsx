@@ -37,6 +37,11 @@ const PALETTE = ['#22d3ee', '#a78bfa', '#34d399', '#fbbf24', '#fb7185', '#60a5fa
 const inputClass =
     'rounded-lg border border-ink-600 bg-ink-800 px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500';
 
+function decimalsFor(name: string, tags: TagRef[]): number {
+    const tag = tags.find((t) => name.startsWith(t.name));
+    return tag?.decimals ?? 2;
+}
+
 function computeRange(preset: RangePreset, customFrom: string, customTo: string): { from: number; to: number } {
     const to = Date.now();
     switch (preset) {
@@ -126,6 +131,12 @@ const HistoryIndex: PageComponent<Props> = ({ devices, tags }) => {
     const selectedTagRefs = selectedTags.map((id) => tagById.get(id)).filter((tag): tag is TagRef => tag !== undefined);
 
     const energyTags = selectedTagRefs.filter((tag) => /wh$/i.test(tag.unit));
+
+    const unitGroups = new Map<string, TagRef[]>();
+    for (const tag of selectedTagRefs) {
+        const unit = tag.unit || 'value';
+        unitGroups.set(unit, [...(unitGroups.get(unit) ?? []), tag]);
+    }
 
     const csvUrl = selectedTags.length
         ? `/api/series?tags=${selectedKey}&from=${from}&to=${to}&agg=${agg}&format=csv`
@@ -266,48 +277,64 @@ const HistoryIndex: PageComponent<Props> = ({ devices, tags }) => {
                     <p className="text-sm text-gray-500">Loading…</p>
                 </Card>
             ) : (
-                <Card className="mb-6">
-                    <div className="h-72 w-full sm:h-96">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 8, left: 0 }}>
-                                <CartesianGrid stroke="#1a2330" strokeDasharray="3 3" />
-                                <XAxis
-                                    dataKey="ts"
-                                    type="number"
-                                    domain={['dataMin', 'dataMax']}
-                                    tickFormatter={(value: number) => formatEpochJakarta(value)}
-                                    stroke="#4b5563"
-                                    tick={{ fill: '#9ca3af', fontSize: 11 }}
-                                    minTickGap={48}
-                                />
-                                <YAxis stroke="#4b5563" tick={{ fill: '#9ca3af', fontSize: 11 }} width={56} />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: '#131a23',
-                                        border: '1px solid #1a2330',
-                                        borderRadius: 8,
-                                        color: '#e5e7eb',
-                                    }}
-                                    labelFormatter={(value) => formatEpochJakarta(Number(value))}
-                                />
-                                <Legend wrapperStyle={{ color: '#9ca3af', fontSize: 12 }} />
-                                {selectedTagRefs.map((tag, index) => (
-                                    <Line
-                                        key={tag.id}
-                                        type="monotone"
-                                        dataKey={`tag_${tag.id}`}
-                                        name={`${tag.name}${tag.unit ? ` (${tag.unit})` : ''}`}
-                                        stroke={PALETTE[index % PALETTE.length]}
-                                        strokeWidth={1.5}
-                                        dot={false}
-                                        connectNulls={false}
-                                        isAnimationActive={false}
+                [...unitGroups.entries()].map(([unit, groupTags]) => (
+                    <Card key={unit} className="mb-6">
+                        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-400">
+                            {groupTags.map((tag) => tag.name).join(', ')}
+                            {unit !== 'value' ? <span className="text-cyan-400"> ({unit})</span> : null}
+                        </h2>
+                        <div className="h-56 w-full sm:h-72">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 8, left: 0 }}>
+                                    <CartesianGrid stroke="#1a2330" strokeDasharray="3 3" />
+                                    <XAxis
+                                        dataKey="ts"
+                                        type="number"
+                                        domain={['dataMin', 'dataMax']}
+                                        tickFormatter={(value: number) => formatEpochJakarta(value)}
+                                        stroke="#4b5563"
+                                        tick={{ fill: '#9ca3af', fontSize: 11 }}
+                                        minTickGap={48}
                                     />
-                                ))}
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </Card>
+                                    <YAxis stroke="#4b5563" tick={{ fill: '#9ca3af', fontSize: 11 }} width={56} />
+                                    <Tooltip
+                                        contentStyle={{
+                                            backgroundColor: '#131a23',
+                                            border: '1px solid #1a2330',
+                                            borderRadius: 8,
+                                            color: '#e5e7eb',
+                                        }}
+                                        labelFormatter={(value) => formatEpochJakarta(Number(value))}
+                                        formatter={(value, name) => [
+                                            typeof value === 'number'
+                                                ? formatNumber(value, decimalsFor(String(name), selectedTagRefs))
+                                                : '—',
+                                            String(name),
+                                        ]}
+                                    />
+                                    <Legend wrapperStyle={{ color: '#9ca3af', fontSize: 12 }} />
+                                    {groupTags.map((tag) => (
+                                        <Line
+                                            key={tag.id}
+                                            type="monotone"
+                                            dataKey={`tag_${tag.id}`}
+                                            name={`${tag.name}${tag.unit ? ` (${tag.unit})` : ''}`}
+                                            stroke={
+                                                PALETTE[
+                                                    selectedTagRefs.findIndex((t) => t.id === tag.id) % PALETTE.length
+                                                ]
+                                            }
+                                            strokeWidth={1.5}
+                                            dot={false}
+                                            connectNulls={false}
+                                            isAnimationActive={false}
+                                        />
+                                    ))}
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </Card>
+                ))
             )}
 
             {energyTags.length > 0 && series ? (

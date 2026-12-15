@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+node_modules
+public/build
+bin
+storage
+.env
+.env.*
+!.env.example
+*.md
+poller
+docs

@@ -1,87 +1,93 @@
-import { Form, usePage } from '@inertiajs/react';
-import type { PageComponent, SharedPageProps } from '../types';
+import { Head, useForm } from '@inertiajs/react';
+import { Activity, Loader2 } from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { Card, CardContent } from '../components/ui/card';
+import { Field, FieldError, Input, Label } from '../components/ui/input';
+import type { PageComponent } from '../types';
 
-const Login: PageComponent = () => {
-    const { props } = usePage<SharedPageProps>();
-    const appName = props.name ?? 'Web Monitoring';
-    const status = typeof props.status === 'string' ? props.status : null;
+const Login: PageComponent<{ errors?: Record<string, string> }> = ({ errors = {} }) => {
+    const { data, setData, post, processing } = useForm({
+        email: '',
+        password: '',
+        remember: false,
+    });
+
+    const submit = (event: React.FormEvent) => {
+        event.preventDefault();
+        post('/login');
+    };
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-ink-950 px-4 py-12">
+        <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
+            <Head title="Sign in" />
+
             <div className="w-full max-w-sm">
-                <div className="mb-8 text-center">
-                    <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
-                        <svg viewBox="0 0 20 20" fill="currentColor" className="h-7 w-7" aria-hidden="true">
-                            <path d="M10 2a1 1 0 0 1 .894.553l4.5 9a1 1 0 0 1-.894 1.447h-9a1 1 0 0 1-.894-1.447l4.5-9A1 1 0 0 1 10 2Zm0 4.25a.75.75 0 0 0-.75.75v2a.75.75 0 0 0 1.5 0V7a.75.75 0 0 0-.75-.75Zm0 5a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" />
-                        </svg>
+                <div className="mb-8 flex flex-col items-center gap-3 text-center">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+                        <Activity className="size-5" strokeWidth={2.5} />
                     </span>
-                    <h1 className="text-xl font-semibold text-gray-100">{appName}</h1>
-                    <p className="mt-1 text-sm text-gray-400">Sign in to your account</p>
+                    <div>
+                        <h1 className="text-xl font-semibold tracking-tight">Web Monitoring</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">Sign in to monitor your panel</p>
+                    </div>
                 </div>
 
-                {status ? (
-                    <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
-                        {status}
-                    </div>
-                ) : null}
+                <Card className="py-0">
+                    <CardContent className="px-6 py-7">
+                        <form onSubmit={submit} className="flex flex-col gap-4">
+                            <Field>
+                                <Label htmlFor="email">Email</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    autoComplete="username"
+                                    autoFocus
+                                    required
+                                    value={data.email}
+                                    onChange={(e) => setData('email', e.target.value)}
+                                    placeholder="you@example.com"
+                                    aria-invalid={Boolean(errors.email)}
+                                />
+                                <FieldError>{errors.email}</FieldError>
+                            </Field>
 
-                <Form action="/login" method="post" className="rounded-xl border border-ink-700 bg-ink-850 p-6">
-                    {({ errors, processing }) => (
-                        <>
-                            <div className="flex flex-col gap-4">
-                                <div>
-                                    <label htmlFor="email" className="mb-1 block text-sm font-medium text-gray-300">
-                                        Email
-                                    </label>
-                                    <input
-                                        id="email"
-                                        type="email"
-                                        name="email"
-                                        autoComplete="username"
-                                        required
-                                        className="w-full rounded-lg border border-ink-600 bg-ink-800 px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-                                        placeholder="you@example.com"
-                                    />
-                                    {errors.email ? <p className="mt-1 text-xs text-red-400">{errors.email}</p> : null}
-                                </div>
+                            <Field>
+                                <Label htmlFor="password">Password</Label>
+                                <Input
+                                    id="password"
+                                    type="password"
+                                    name="password"
+                                    autoComplete="current-password"
+                                    required
+                                    value={data.password}
+                                    onChange={(e) => setData('password', e.target.value)}
+                                    aria-invalid={Boolean(errors.password)}
+                                />
+                                <FieldError>{errors.password}</FieldError>
+                            </Field>
 
-                                <div>
-                                    <label htmlFor="password" className="mb-1 block text-sm font-medium text-gray-300">
-                                        Password
-                                    </label>
-                                    <input
-                                        id="password"
-                                        type="password"
-                                        name="password"
-                                        autoComplete="current-password"
-                                        required
-                                        className="w-full rounded-lg border border-ink-600 bg-ink-800 px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-                                    />
-                                    {errors.password ? (
-                                        <p className="mt-1 text-xs text-red-400">{errors.password}</p>
-                                    ) : null}
-                                </div>
+                            <label className="flex select-none items-center gap-2 text-sm text-muted-foreground">
+                                <input
+                                    type="checkbox"
+                                    className="size-4 rounded border-input accent-primary"
+                                    checked={data.remember}
+                                    onChange={(e) => setData('remember', e.target.checked)}
+                                />
+                                Remember me for 30 days
+                            </label>
 
-                                <label className="flex items-center gap-2 text-sm text-gray-300">
-                                    <input
-                                        type="checkbox"
-                                        name="remember"
-                                        className="h-4 w-4 rounded border-ink-600 bg-ink-800 text-cyan-500 focus:ring-cyan-500"
-                                    />
-                                    Remember me
-                                </label>
-                            </div>
+                            <Button type="submit" size="lg" disabled={processing} className="mt-1 w-full">
+                                {processing ? <Loader2 className="animate-spin" /> : null}
+                                Sign in
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
 
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                className="mt-6 w-full rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-ink-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                {processing ? 'Signing in…' : 'Sign in'}
-                            </button>
-                        </>
-                    )}
-                </Form>
+                <p className="mt-6 text-center text-xs text-muted-foreground">
+                    Read-only Modbus monitoring · values shown are never simulated on this page
+                </p>
             </div>
         </div>
     );

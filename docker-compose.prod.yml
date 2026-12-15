@@ -1,0 +1,108 @@
+x-app-environment: &app-environment
+    APP_ENV: production
+    APP_DEBUG: 'false'
+    APP_URL: ${APP_URL:?set APP_URL in .env, e.g. https://monitoring.lan}
+    APP_KEY: ${APP_KEY:?run `laravel key:generate` and copy APP_KEY}
+    DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-monitoring}
+    REDIS_URL: redis://redis:6379
+    SESSION_DRIVER: database
+    SESSION_LIFETIME: ${SESSION_LIFETIME:-120}
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    POLLER_API_PORT: ${POLLER_API_PORT:-8001}
+    SAMPLE_RETENTION_DAYS: ${SAMPLE_RETENTION_DAYS:-7}
+
+services:
+    postgres:
+        image: postgres:16-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: ${POSTGRES_USER:-postgres}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+            POSTGRES_DB: ${POSTGRES_DB:-monitoring}
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-monitoring}']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        command: ['redis-server', '--save', '60', '1', '--appendonly', 'no']
+        volumes:
+            - redisdata:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    app:
+        image: ${APP_IMAGE:-monitoring-web:latest}
+        build:
+            context: .
+        restart: unless-stopped
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        environment: *app-environment
+        ports:
+            - '${APP_PORT:-8000}:8000'
+        healthcheck:
+            test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:8000/up || exit 1']
+            interval: 30s
+            timeout: 5s
+            start_period: 20s
+            retries: 3
+
+    # Queue worker: notifications and any queued work.
+    queue:
+        image: ${APP_IMAGE:-monitoring-web:latest}
+        restart: unless-stopped
+        depends_on:
+            app:
+                condition: service_healthy
+        environment: *app-environment
+        command: ['queue:work']
+
+    # Scheduler: the alarm engine (every 5 s) and nightly sample retention.
+    scheduler:
+        image: ${APP_IMAGE:-monitoring-web:latest}
+        restart: unless-stopped
+        depends_on:
+            app:
+                condition: service_healthy
+        environment: *app-environment
+        command: ['schedule:work']
+
+    # The Modbus poller needs the USB-RS485 adapter and owns the serial port, so it
+    # normally runs on the host (see docs/PRODUCTION.md). On Linux you may run it here:
+    #   docker compose -f docker-compose.prod.yml --profile poller up -d poller
+    poller:
+        profiles: ['poller']
+        build:
+            context: ./poller
+        restart: unless-stopped
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        environment:
+            DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-monitoring}
+            REDIS_URL: redis://redis:6379
+            POLLER_API_PORT: 8001
+            SERIAL_PORT: ${SERIAL_PORT:-/dev/ttyUSB0}
+        devices:
+            - ${SERIAL_PORT:-/dev/ttyUSB0}:${SERIAL_PORT:-/dev/ttyUSB0}
+        ports:
+            - '127.0.0.1:8001:8001'
+
+volumes:
+    pgdata:
+    redisdata:

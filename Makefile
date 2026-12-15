@@ -3,7 +3,7 @@ PY := .venv/bin/python
 POLLER_ENV := PYTHONPATH=poller/src
 ARGS ?=
 
-.PHONY: help infra up down dev build migrate seed poller sim test check clean
+.PHONY: help infra up down setup dev build migrate seed poller sim test check clean prod-up prod-down prod-migrate
 
 help:
 	@echo "Web Monitoring — dev commands"
@@ -18,6 +18,8 @@ help:
 	@echo "  make sim        run a standalone simulator (prints its PTY port)"
 	@echo "  make test       Go tests + Python tests"
 	@echo "  make check      typecheck + lint frontend"
+	@echo "  make prod-up    build + start the production stack (docker-compose.prod.yml)"
+	@echo "  make prod-migrate  run migrations in the production app container"
 
 infra:
 	docker compose up -d postgres redis
@@ -61,6 +63,16 @@ test:
 check:
 	npm run types:check
 	npm run check
+
+prod-up:
+	docker compose -f docker-compose.prod.yml up -d --build
+
+prod-down:
+	docker compose -f docker-compose.prod.yml down
+
+prod-migrate:
+	docker compose -f docker-compose.prod.yml exec app ./monitoring migrate --force
+	docker compose -f docker-compose.prod.yml exec app ./monitoring devices:seed
 
 clean:
 	rm -rf bin public/build poller/.pytest_cache

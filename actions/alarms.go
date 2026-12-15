@@ -277,14 +277,18 @@ func evaluateDeviceStatus(ctx context.Context, device models.Device) error {
 }
 
 func statusMessage(status, reason string) string {
-	switch {
-	case reason != "":
-		return reason
-	case status == "offline":
-		return "Device offline"
-	default:
-		return "Device stale"
+	label := "Device stale"
+	if status == "offline" {
+		label = "Device offline"
 	}
+	if reason == "" {
+		return label
+	}
+	if len(reason) > 160 {
+		reason = reason[:157] + "..."
+	}
+
+	return label + " — " + reason
 }
 
 func activeAlarm(ctx context.Context, dedupe string) (*models.Alarm, error) {
