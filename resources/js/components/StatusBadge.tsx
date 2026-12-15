@@ -2,7 +2,10 @@ import { CircleDashed, CircleHelp, CircleX, Clock3, WifiOff, CheckCircle2 } from
 import type { SampleStatus } from '../types';
 import { Badge } from './ui/badge';
 
-const META: Record<SampleStatus, { label: string; variant: 'success' | 'warning' | 'destructive' | 'muted'; Icon: typeof CheckCircle2 }> = {
+const META: Record<
+    SampleStatus,
+    { label: string; variant: 'success' | 'warning' | 'destructive' | 'muted'; Icon: typeof CheckCircle2 }
+> = {
     GOOD: { label: 'Good', variant: 'success', Icon: CheckCircle2 },
     STALE: { label: 'Stale', variant: 'warning', Icon: Clock3 },
     OFFLINE: { label: 'Offline', variant: 'destructive', Icon: WifiOff },

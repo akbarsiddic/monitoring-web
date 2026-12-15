@@ -23,7 +23,14 @@ export default function LiveValue({ live, unit, decimals, size = 'default', clas
     const reason = !live ? 'No data yet' : live.s === 'GOOD' ? `Updated ${live.ts ?? ''}` : `Data is ${live.s}`;
 
     const content = (
-        <span className={cn('tabular inline-flex items-baseline gap-0.5 font-semibold tracking-tight', SIZES[size], missing && 'text-muted-foreground', className)}>
+        <span
+            className={cn(
+                'tabular inline-flex items-baseline gap-0.5 font-semibold tracking-tight',
+                SIZES[size],
+                missing && 'text-muted-foreground',
+                className,
+            )}
+        >
             {missing ? '—' : formatNumber(live.v as number, decimals)}
             {!missing && unit ? <span className="text-xs font-medium text-muted-foreground">{unit}</span> : null}
         </span>

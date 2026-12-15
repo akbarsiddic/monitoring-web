@@ -4,7 +4,7 @@ import AlarmBadge from '../components/AlarmBadge';
 import DeviceCard from '../components/DeviceCard';
 import LastUpdated from '../components/LastUpdated';
 import { Badge } from '../components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Card } from '../components/ui/card';
 import { EmptyState, PageHeader } from '../components/ui/primitives';
 import { useLive } from '../hooks/useLive';
 import Authenticated from '../layouts/Authenticated';
@@ -88,7 +88,9 @@ const Dashboard: PageComponent<Props> = ({ devices, alarms, live: initialLive })
                         {alarms.slice(0, 5).map((alarm) => (
                             <li key={alarm.id} className="flex flex-wrap items-center gap-3 px-6 py-3">
                                 <AlarmBadge severity={alarm.severity} />
-                                <span className="line-clamp-2 min-w-0 flex-1 text-sm lg:line-clamp-1">{alarm.message}</span>
+                                <span className="line-clamp-2 min-w-0 flex-1 text-sm lg:line-clamp-1">
+                                    {alarm.message}
+                                </span>
                                 <Badge variant="muted" className="font-mono">
                                     {alarm.device_key}
                                 </Badge>

@@ -40,7 +40,12 @@ export default function DeviceCard({
                         {keyTags.map((tag) => (
                             <div key={tag.id} className="flex min-w-0 flex-col gap-0.5">
                                 <span className="truncate text-xs text-muted-foreground">{tag.name}</span>
-                                <LiveValue live={live?.tags[tag.key]} unit={tag.unit} decimals={tag.decimals} size="sm" />
+                                <LiveValue
+                                    live={live?.tags[tag.key]}
+                                    unit={tag.unit}
+                                    decimals={tag.decimals}
+                                    size="sm"
+                                />
                             </div>
                         ))}
                     </div>

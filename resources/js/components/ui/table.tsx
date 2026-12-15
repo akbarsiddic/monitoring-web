@@ -41,9 +41,13 @@ export function TableHead({ className, ...props }: ComponentProps<'th'>) {
 }
 
 export function TableCell({ className, ...props }: ComponentProps<'td'>) {
-    return <td data-slot="table-cell" className={cn('whitespace-nowrap px-3 py-3 align-middle', className)} {...props} />;
+    return (
+        <td data-slot="table-cell" className={cn('whitespace-nowrap px-3 py-3 align-middle', className)} {...props} />
+    );
 }
 
 export function TableCaption({ className, ...props }: ComponentProps<'caption'>) {
-    return <caption data-slot="table-caption" className={cn('mt-4 text-sm text-muted-foreground', className)} {...props} />;
+    return (
+        <caption data-slot="table-caption" className={cn('mt-4 text-sm text-muted-foreground', className)} {...props} />
+    );
 }

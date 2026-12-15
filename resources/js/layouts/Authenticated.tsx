@@ -18,6 +18,7 @@ import type { ReactNode } from 'react';
 import { cn } from '../lib/utils';
 import type { PageComponent, Role, SharedPageProps } from '../types';
 import { Button } from '../components/ui/button';
+import { TooltipProvider } from '../components/ui/tooltip';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -119,55 +120,67 @@ const Authenticated: PageComponent<{ children?: ReactNode }> = ({ children }) =>
     const [mobileOpen, setMobileOpen] = useState(false);
 
     return (
-        <div className="min-h-screen bg-background">
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r bg-card lg:flex">
-                <div className="flex h-16 items-center px-5">
-                    <Brand />
-                </div>
-                <div className="flex-1 overflow-y-auto px-3 py-2">
-                    <NavLinks role={role} path={path} />
-                </div>
-                <div className="border-t px-3 py-3 text-[11px] text-muted-foreground">
-                    Read-only Modbus monitoring
-                </div>
-            </aside>
-
-            {mobileOpen ? (
-                <div className="fixed inset-0 z-40 lg:hidden">
-                    <div
-                        className="absolute inset-0 bg-foreground/40 animate-in fade-in-0"
-                        onClick={() => setMobileOpen(false)}
-                        aria-hidden="true"
-                    />
-                    <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r bg-card animate-in slide-in-from-left">
-                        <div className="flex h-16 items-center justify-between px-5">
-                            <Brand />
-                            <Button variant="ghost" size="icon-sm" onClick={() => setMobileOpen(false)} aria-label="Close menu">
-                                <X />
-                            </Button>
-                        </div>
-                        <div className="flex-1 overflow-y-auto px-3 py-2">
-                            <NavLinks role={role} path={path} onNavigate={() => setMobileOpen(false)} />
-                        </div>
-                    </aside>
-                </div>
-            ) : null}
-
-            <div className="lg:pl-60">
-                <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:px-6">
-                    <div className="flex items-center gap-2 lg:hidden">
-                        <Button variant="ghost" size="icon-sm" onClick={() => setMobileOpen(true)} aria-label="Open menu">
-                            <Menu />
-                        </Button>
-                        <Brand compact />
+        <TooltipProvider delayDuration={200}>
+            <div className="min-h-screen bg-background">
+                <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r bg-card lg:flex">
+                    <div className="flex h-16 items-center px-5">
+                        <Brand />
                     </div>
+                    <div className="flex-1 overflow-y-auto px-3 py-2">
+                        <NavLinks role={role} path={path} />
+                    </div>
+                    <div className="border-t px-3 py-3 text-[11px] text-muted-foreground">
+                        Read-only Modbus monitoring
+                    </div>
+                </aside>
 
-                    {user ? <UserMenu name={user.name} email={user.email} role={role} /> : null}
-                </header>
+                {mobileOpen ? (
+                    <div className="fixed inset-0 z-40 lg:hidden">
+                        <div
+                            className="absolute inset-0 bg-foreground/40 animate-in fade-in-0"
+                            onClick={() => setMobileOpen(false)}
+                            aria-hidden="true"
+                        />
+                        <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r bg-card animate-in slide-in-from-left">
+                            <div className="flex h-16 items-center justify-between px-5">
+                                <Brand />
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    onClick={() => setMobileOpen(false)}
+                                    aria-label="Close menu"
+                                >
+                                    <X />
+                                </Button>
+                            </div>
+                            <div className="flex-1 overflow-y-auto px-3 py-2">
+                                <NavLinks role={role} path={path} onNavigate={() => setMobileOpen(false)} />
+                            </div>
+                        </aside>
+                    </div>
+                ) : null}
 
-                <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+                <div className="lg:pl-60">
+                    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:px-6">
+                        <div className="flex items-center gap-2 lg:hidden">
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => setMobileOpen(true)}
+                                aria-label="Open menu"
+                            >
+                                <Menu />
+                            </Button>
+                            <Brand compact />
+                        </div>
+
+                        {user ? <UserMenu name={user.name} email={user.email} role={role} /> : null}
+                    </header>
+
+                    <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+                </div>
             </div>
-        </div>
+        </TooltipProvider>
     );
 };
 
