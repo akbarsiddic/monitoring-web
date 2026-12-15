@@ -11,6 +11,7 @@ type Tag struct {
 	Decimals     int       `json:"decimals" db:",default"`
 	Min          *float64  `json:"min"`
 	Max          *float64  `json:"max"`
+	Fallback     *float64  `json:"fallback"`
 	Register     int       `json:"register"`
 	RegType      string    `json:"reg_type" db:",default"`
 	WordOrder    string    `json:"word_order" db:",default"`

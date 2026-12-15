@@ -54,6 +54,15 @@ class Writer:
             "live", json.dumps({"device_id": device_id, "tags": tags, "ts": ts})
         )
 
+    def write_device_row(self, device_id, status, last_seen):
+        with self.pg.cursor() as cur:
+            cur.execute(
+                "UPDATE devices SET status = %s, last_seen_at = %s, updated_at = now() "
+                "WHERE id = %s",
+                (status, last_seen or None, device_id),
+            )
+        self.pg.commit()
+
     def publish_status(self, device_id, status, reason, at):
         self.redis.publish(
             "status",

@@ -81,7 +81,7 @@ class ModbusRTUResponder:
             return
         if len(frame) < 4 or frame[0] != self.unit_id:
             return
-        check = frame[-2] | (frame[-1] << 8)
+        check = (frame[-2] << 8) | frame[-1]
         if not FramerRTU.check_CRC(frame[:-2], check):
             return  # corrupt request -> ignore (client retries)
 
@@ -111,11 +111,11 @@ class ModbusRTUResponder:
             return self._exception(func, EXC_ILLEGAL_ADDRESS)
         data = b"".join(struct.pack(">H", v & 0xFFFF) for v in values)
         body = bytes([self.unit_id, func, len(data)]) + data
-        return body + struct.pack("<H", FramerRTU.compute_CRC(body))
+        return body + struct.pack(">H", FramerRTU.compute_CRC(body))
 
     def _exception(self, func, code):
         body = bytes([self.unit_id, func | 0x80, code])
-        return body + struct.pack("<H", FramerRTU.compute_CRC(body))
+        return body + struct.pack(">H", FramerRTU.compute_CRC(body))
 
     def _write(self, frame):
         try:

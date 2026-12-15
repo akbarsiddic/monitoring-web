@@ -35,6 +35,7 @@ type tagFile struct {
 	Hidden     bool     `yaml:"hidden"`
 	Min        *float64 `yaml:"min"`
 	Max        *float64 `yaml:"max"`
+	Fallback   *float64 `yaml:"fallback"`
 	Group      string   `yaml:"group"`
 	Sort       int      `yaml:"sort"`
 	IntervalMs int      `yaml:"interval_ms"`
@@ -156,6 +157,7 @@ func upsertTag(ctx context.Context, deviceID int64, file tagFile) error {
 			Decimals:     file.Decimals,
 			Min:          file.Min,
 			Max:          file.Max,
+			Fallback:     file.Fallback,
 			Register:     file.Register,
 			RegType:      nonZero(file.RegType, "uint16"),
 			WordOrder:    nonZero(file.WordOrder, "high_first"),

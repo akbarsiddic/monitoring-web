@@ -11,6 +11,8 @@ from pymodbus.pdu import ExceptionResponse
 
 import psycopg
 
+from .poller import auto_detect_port
+
 
 def _check_db(database_url):
     try:
@@ -68,9 +70,9 @@ async def scan(request):
         body = await request.json()
     except Exception:  # noqa: BLE001
         raise web.HTTPBadRequest(text="invalid JSON body")
-    port = body.get("port")
+    port = body.get("port") or auto_detect_port()
     if not port:
-        raise web.HTTPBadRequest(text="missing port")
+        raise web.HTTPBadRequest(text="no serial port provided or detected")
 
     baud = int(body.get("baud", 9600))
     bytesize = int(body.get("bytesize", 8))

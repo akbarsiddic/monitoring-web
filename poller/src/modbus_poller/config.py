@@ -108,7 +108,9 @@ class ConfigStore:
         self.fallbacks_path = fallbacks_path or _discover_fallbacks_path()
         self._lock = threading.Lock()
         self._devices = []
-        self._last_load = 0.0
+        # monotonic() starts near zero on macOS, not at boot: "never loaded"
+        # must be -inf or the first refresh throttles itself out.
+        self._last_load = float("-inf")
         self._fallbacks = {}
         self.load_fallbacks()
 
@@ -200,4 +202,9 @@ def _load_tags(conn, columns):
     cols = ", ".join(columns)
     with conn.cursor() as cur:
         cur.execute(f"SELECT {cols} FROM tags ORDER BY device_id, sort, id")
-        return [dict(zip(columns, row)) for row in cur.fetchall()]
+        rows = [dict(zip(columns, row)) for row in cur.fetchall()]
+
+    by_device = {}
+    for row in rows:
+        by_device.setdefault(row["device_id"], []).append(row)
+    return by_device

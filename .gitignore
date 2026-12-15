@@ -26,3 +26,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+
+# Build output
+/bin/
+public/build/

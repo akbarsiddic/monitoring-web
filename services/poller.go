@@ -31,8 +31,8 @@ func (p *Poller) Scan(ctx context.Context, port string, baud int) (map[string]an
 
 func (p *Poller) Behavior(ctx context.Context, deviceKey, behavior string) error {
 	_, err := p.client.
-		JSON(map[string]string{"device_key": deviceKey, "behavior": behavior}).
-		Post(ctx, "/simulator/behavior")
+		JSON(map[string]string{"behavior": behavior}).
+		Post(ctx, "/sim/"+deviceKey+"/behavior")
 
 	return err
 }

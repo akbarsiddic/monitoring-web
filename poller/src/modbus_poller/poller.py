@@ -326,6 +326,7 @@ class Poller:
     def _write_device_status(self, device, state, reason):
         now_iso = iso_ts()
         self.writer.write_device_status(device.id, state.status, now_iso, reason)
+        self.writer.write_device_row(device.id, state.status, now_iso)
         if self._last_status.get(device.id) != state.status:
             self.writer.publish_status(device.id, state.status, reason, now_iso)
             self._last_status[device.id] = state.status

@@ -7,14 +7,7 @@ name = "modbus-poller"
 version = "0.1.0"
 description = "Modbus RTU poller + simulator for Web Monitoring"
 requires-python = ">=3.9"
-dependencies = [
-    "pymodbus==3.8.6",
-    "psycopg[binary]>=3.1",
-    "redis>=5.0",
-    "aiohttp>=3.9",
-    "pyserial>=3.5",
-    "PyYAML>=6.0",
-]
+dependencies = ["pymodbus==3.8.6", "psycopg[binary]>=3.1", "redis>=5.0", "aiohttp>=3.9", "pyserial>=3.5", "PyYAML>=6.0"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
@@ -25,3 +18,4 @@ packages = ["modbus_poller", "modbus_simulator"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
