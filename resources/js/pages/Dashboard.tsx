@@ -9,6 +9,7 @@ import { EmptyState, PageHeader } from '../components/ui/primitives';
 import { useLive } from '../hooks/useLive';
 import Authenticated from '../layouts/Authenticated';
 import { formatRelative } from '../lib/format';
+import { deviceInsight } from '../lib/insight';
 import type { Alarm, DeviceSummary, LiveSnapshot, PageComponent } from '../types';
 
 interface Props {
@@ -29,14 +30,28 @@ const Dashboard: PageComponent<Props> = ({ devices, alarms, live: initialLive })
 
     const online = devices.filter((device) => (deviceLive(device.key)?.status ?? device.status) === 'online').length;
 
+    const insights = devices.map((device) =>
+        deviceInsight(
+            deviceLive(device.key),
+            device.tags,
+            deviceLive(device.key)?.status ?? device.status,
+            device.poll_interval_ms,
+        ),
+    );
+    const idle = insights.filter((insight) => insight.tone === 'idle').length;
+    const attention = insights.filter((insight) => insight.tone === 'warn' || insight.tone === 'bad').length;
+
+    const fleetParts = [`${online} of ${devices.length} devices online`];
+    if (idle > 0) fleetParts.push(`${idle} idle (no load)`);
+    if (attention > 0) fleetParts.push(`${attention} need attention`);
+    if (alarms.length > 0) fleetParts.push(`${alarms.length} open alarm${alarms.length === 1 ? '' : 's'}`);
+    else fleetParts.push('no open alarms');
+
     return (
         <>
             <Head title="Overview" />
 
-            <PageHeader
-                title="Overview"
-                description={`${online} of ${devices.length} devices online · fleet health at a glance`}
-            >
+            <PageHeader title="Overview" description={fleetParts.join(' · ')}>
                 <LastUpdated at={lastUpdated} paused={paused} onTogglePause={() => setPaused(!paused)} />
             </PageHeader>
 

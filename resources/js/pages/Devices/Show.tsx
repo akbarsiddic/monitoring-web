@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
+import DeviceInsightCard from '../../components/DeviceInsightCard';
 import DeviceMeta from '../../components/DeviceMeta';
 import LastUpdated from '../../components/LastUpdated';
 import LiveValue from '../../components/LiveValue';
@@ -11,6 +12,7 @@ import { EmptyState, PageHeader } from '../../components/ui/primitives';
 import { useLive } from '../../hooks/useLive';
 import Authenticated from '../../layouts/Authenticated';
 import { formatAbsoluteJakarta } from '../../lib/format';
+import { deviceInsight } from '../../lib/insight';
 import type {
     DeviceLive,
     DeviceSummary,
@@ -98,6 +100,8 @@ const DevicesShow: PageComponent<Props> = ({ device, tags, live, sparkline }) =>
                 pollIntervalMs={device.poll_interval_ms}
                 lastSeen={device.last_seen_at}
             />
+
+            <DeviceInsightCard insight={deviceInsight(deviceLive, tags, status, device.poll_interval_ms)} />
 
             {device.driver === 'acrel_amc' ? (
                 <Card className="mb-6 gap-4">

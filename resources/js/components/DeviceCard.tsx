@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowUpRight } from 'lucide-react';
+import { deviceInsight } from '../lib/insight';
+import { cn } from '../lib/utils';
 import type { DeviceLive, DeviceSummary, SeriesPoint } from '../types';
 import { Card } from './ui/card';
 import { DeviceStatusBadge } from './StatusBadge';
@@ -16,6 +18,7 @@ export default function DeviceCard({
     sparkline?: SeriesPoint[];
 }) {
     const status = live?.status ?? device.status;
+    const insight = deviceInsight(live, device.tags, status, device.poll_interval_ms);
     const keyTags = [...device.tags]
         .filter((tag) => !tag.hidden && tag.unit !== '')
         .sort((a, b) => a.sort - b.sort)
@@ -33,6 +36,23 @@ export default function DeviceCard({
                         <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{device.key}</p>
                     </div>
                     <DeviceStatusBadge status={status} />
+                </div>
+
+                <div className="flex items-start gap-2 px-5">
+                    <span
+                        className={cn(
+                            'mt-1.5 size-1.5 shrink-0 rounded-full',
+                            insight.tone === 'ok' && 'bg-success',
+                            insight.tone === 'idle' && 'bg-info',
+                            insight.tone === 'warn' && 'bg-warning',
+                            insight.tone === 'bad' && 'bg-destructive',
+                        )}
+                        aria-hidden="true"
+                    />
+                    <p className="text-sm leading-snug text-muted-foreground">
+                        <span className="font-medium text-foreground">{insight.headline}</span>
+                        {insight.tone === 'ok' && insight.summary ? ` · ${insight.summary}` : null}
+                    </p>
                 </div>
 
                 {keyTags.length > 0 ? (
