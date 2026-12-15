@@ -29,13 +29,14 @@ def build_blocks(tags):
     return [(s, e - s + 1) for s, e in blocks]
 
 
-def read_registers(client, unit_id, blocks):
+def read_registers(client, unit_id, blocks, fc=3):
     registers = {}
     for start, count in blocks:
         try:
-            result = client.read_holding_registers(
-                start, count=count, slave=unit_id
-            )
+            if fc == 4:
+                result = client.read_input_registers(start, count=count, slave=unit_id)
+            else:
+                result = client.read_holding_registers(start, count=count, slave=unit_id)
         except Exception as exc:  # noqa: BLE001 - transport error = timeout
             raise BusError("timeout", f"read {start}+{count}: {exc}") from exc
 

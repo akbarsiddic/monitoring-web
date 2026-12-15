@@ -32,10 +32,15 @@ def auto_detect_port():
         if (p.vid or 0) in _USB_VENDORS
         or any(h in p.device for h in _USB_NAME_HINTS)
     ]
-    for p in candidates:
-        if p.device.startswith("/dev/cu."):
-            return p.device
-    return candidates[0].device if candidates else None
+    cu = [p.device for p in candidates if p.device.startswith("/dev/cu.")]
+    devices = cu or [p.device for p in candidates]
+    if len(devices) > 1:
+        return None
+    return devices[0] if devices else None
+
+
+def _function_code(device):
+    return 4 if int((device.connection or {}).get("fc", 3)) == 4 else 3
 
 
 def _conn_timeout_ms(device):
@@ -212,6 +217,7 @@ class Poller:
             return
         blocks = build_blocks(tags)
         unit_id = int((device.connection or {}).get("unit_id", 1))
+        fc = _function_code(device)
 
         client = self._get_client(device)
         if client is None or not self._connect(client):
@@ -220,7 +226,7 @@ class Poller:
 
         try:
             with self.bus_lock:
-                registers = read_registers(client, unit_id, blocks)
+                registers = read_registers(client, unit_id, blocks, fc)
         except BusError as exc:
             self._on_failure(
                 device, state, now, timeout=exc.kind == "timeout", reason=exc.message
@@ -355,7 +361,7 @@ class Poller:
         if client is None or not self._connect(client):
             raise BusError("timeout", "no serial port / connect failed")
         with self.bus_lock:
-            registers = read_registers(client, unit_id, blocks)
+            registers = read_registers(client, unit_id, blocks, _function_code(device))
         results = self._compute(device, tags, registers)
         out = {}
         for tag, raw, value, status, reason in results:

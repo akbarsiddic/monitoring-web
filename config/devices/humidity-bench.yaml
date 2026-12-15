@@ -1,45 +1,21 @@
-# Generic RS485 Modbus RTU temperature + humidity sensor (XY-MD02 / SHT20-SHT30
-# wrappers / most 2-in-1 sensors). All defaults are configurable from the UI.
+# XY-MD02 (SHT20-based RS485 sensor), verified on the bench: FC04 input registers,
+# 0x0001 = temperature, 0x0002 = humidity, both x10. 0x0000 is not implemented and
+# answers exception 0x02 — do not "fix" the offset.
 key: humidity-bench-01
-name: 'Ambient humidity'
+name: "Ambient humidity"
 driver: generic_humidity
 transport: rtu
 connection:
-    port: '' # auto-detect USB-RS485 if empty
-    baud: 9600
-    bytesize: 8
-    parity: N
-    stopbits: 1
-    unit_id: 1
-    timeout_ms: 800
-    retries: 2
+  port: ""                 # auto-detect only when exactly one USB-RS485 adapter is present
+  baud: 9600
+  bytesize: 8
+  parity: N
+  stopbits: 1
+  unit_id: 1
+  fc: 4                    # measurements are input registers on this device
+  timeout_ms: 800
+  retries: 2
 poll_interval_ms: 2000
 tags:
-    # temperature: signed int16 (two's complement), /10  -> 256 = 25.6 C
-    - {
-          key: temp,
-          name: 'Temperature',
-          register: 0x0000,
-          reg_type: int16,
-          scale: '0.1',
-          unit: '°C',
-          decimals: 1,
-          min: -40,
-          max: 85,
-          group: 'Climate',
-          sort: 1,
-      }
-    # humidity: unsigned uint16, /10 -> 456 = 45.6 %RH
-    - {
-          key: rh,
-          name: 'Relative humidity',
-          register: 0x0001,
-          reg_type: uint16,
-          scale: '0.1',
-          unit: '%',
-          decimals: 1,
-          min: 0,
-          max: 100,
-          group: 'Climate',
-          sort: 2,
-      }
+  - {key: temp, name: "Temperature", register: 0x0001, reg_type: int16, scale: "0.1", unit: "°C", decimals: 1, min: -40, max: 85, group: "Climate", sort: 1}
+  - {key: rh, name: "Relative humidity", register: 0x0002, reg_type: uint16, scale: "0.1", unit: "%", decimals: 1, min: 0, max: 100, group: "Climate", sort: 2}

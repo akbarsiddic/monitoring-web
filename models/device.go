@@ -16,6 +16,7 @@ type DeviceConnection struct {
 	TimeoutMs int     `json:"timeout_ms,omitempty" yaml:"timeout_ms,omitempty"`
 	Retries   int     `json:"retries,omitempty" yaml:"retries,omitempty"`
 	Host      string  `json:"host,omitempty" yaml:"host,omitempty"`
+	FC        int     `json:"fc,omitempty" yaml:"fc,omitempty"`
 	Pty       *string `json:"pty,omitempty" yaml:"pty,omitempty"`
 }
 
