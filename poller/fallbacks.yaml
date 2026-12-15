@@ -1,0 +1,12 @@
+# Fallback raw values for scaling tags, keyed by device key then tag key.
+#
+# The CONTRACT (§3/§6) requires a per-tag `fallback` for scaling registers
+# (dpt/dct/dpq/pt/ct), but the `tags` table does not yet carry a `fallback`
+# column. This poller-owned file bridges that gap until the column exists; when
+# a `fallback` column is present in Postgres it takes precedence.
+amc72l-bench-01:
+  dpt: 3
+  dct: 1
+  dpq: 4
+  pt: 1
+  ct: 1
