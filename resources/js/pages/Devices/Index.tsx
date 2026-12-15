@@ -1,7 +1,11 @@
-import { Link, usePage } from '@inertiajs/react';
-import EmptyState from '../../components/EmptyState';
-import PageHeader from '../../components/PageHeader';
-import StatusBadge from '../../components/StatusBadge';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { Gauge, Plus } from 'lucide-react';
+import { DeviceStatusBadge } from '../../components/StatusBadge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { EmptyState, PageHeader } from '../../components/ui/primitives';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../components/ui/tooltip';
 import Authenticated from '../../layouts/Authenticated';
 import { formatAbsoluteJakarta, formatRelative } from '../../lib/format';
 import type { DeviceSummary, PageComponent, Role, SharedPageProps } from '../../types';
@@ -17,71 +21,117 @@ const DevicesIndex: PageComponent<Props> = ({ devices }) => {
 
     return (
         <>
+            <Head title="Devices" />
+
             <PageHeader
                 title="Devices"
-                subtitle={`${devices.length} device${devices.length === 1 ? '' : 's'}`}
-                actions={
-                    canAdd ? (
-                        <Link
-                            href="/devices/create"
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-sm font-semibold text-ink-950 transition-colors hover:bg-cyan-400"
-                        >
-                            <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
-                                <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
-                            </svg>
+                description={`${devices.length} device${devices.length === 1 ? '' : 's'} · connection and polling health`}
+            >
+                {canAdd ? (
+                    <Button asChild>
+                        <Link href="/devices/create">
+                            <Plus />
                             Add device
                         </Link>
-                    ) : null
-                }
-            />
+                    </Button>
+                ) : null}
+            </PageHeader>
 
             {devices.length === 0 ? (
-                <EmptyState title="No devices" hint="Add a device to start monitoring." />
+                <EmptyState
+                    title="No devices"
+                    hint="Add a device to start monitoring, or use the simulator to explore without hardware."
+                    icon={<Gauge className="size-6" />}
+                    action={
+                        canAdd ? (
+                            <Button asChild variant="outline">
+                                <Link href="/devices/create">
+                                    <Plus />
+                                    Add device
+                                </Link>
+                            </Button>
+                        ) : null
+                    }
+                />
             ) : (
-                <div className="overflow-x-auto rounded-xl border border-ink-700 bg-ink-850">
-                    <table className="w-full min-w-[640px] text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-ink-700 text-xs uppercase tracking-wide text-gray-500">
-                                <th className="px-4 py-3 font-medium">Name</th>
-                                <th className="px-4 py-3 font-medium">Key</th>
-                                <th className="px-4 py-3 font-medium">Driver</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-4 py-3 font-medium">Last seen</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {devices.map((device) => (
-                                <tr
-                                    key={device.id}
-                                    className="border-b border-ink-800 last:border-0 hover:bg-ink-800/60"
-                                >
-                                    <td className="px-4 py-3">
-                                        <Link
-                                            href={`/devices/${device.id}`}
-                                            className="font-medium text-gray-100 hover:text-cyan-300"
-                                        >
-                                            {device.name}
-                                        </Link>
-                                    </td>
-                                    <td className="px-4 py-3 font-mono text-xs text-gray-400">{device.key}</td>
-                                    <td className="px-4 py-3 font-mono text-xs text-gray-400">{device.driver}</td>
-                                    <td className="px-4 py-3">
-                                        <StatusBadge status={device.status} />
-                                    </td>
-                                    <td className="px-4 py-3 text-xs text-gray-400">
-                                        {device.last_seen_at ? (
-                                            <span title={formatAbsoluteJakarta(device.last_seen_at)}>
-                                                {formatRelative(device.last_seen_at)}
-                                            </span>
-                                        ) : (
-                                            '—'
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <Card className="py-0">
+                    <CardContent className="px-0">
+                        <Table className="min-w-[760px]">
+                            <TableHeader>
+                                <TableRow className="hover:bg-transparent">
+                                    <TableHead className="pl-6">Name</TableHead>
+                                    <TableHead>Key</TableHead>
+                                    <TableHead>Driver</TableHead>
+                                    <TableHead>Transport</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Tags</TableHead>
+                                    <TableHead>Last seen</TableHead>
+                                    <TableHead className="pr-6 text-right">
+                                        <span className="sr-only">Actions</span>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                <TooltipProvider delayDuration={200}>
+                                    {devices.map((device) => (
+                                        <TableRow key={device.id}>
+                                            <TableCell className="pl-6">
+                                                <Link
+                                                    href={`/devices/${device.id}`}
+                                                    className="font-medium hover:text-primary hover:underline"
+                                                >
+                                                    {device.name}
+                                                </Link>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="font-mono text-xs text-muted-foreground">
+                                                    {device.key}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="font-mono text-xs text-muted-foreground">
+                                                    {device.driver}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="font-mono text-xs">{device.transport}</span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <DeviceStatusBadge status={device.status} />
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="tabular text-sm text-muted-foreground">
+                                                    {device.tags.length}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                {device.last_seen_at ? (
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <span className="tabular cursor-default text-xs text-muted-foreground">
+                                                                {formatRelative(device.last_seen_at)}
+                                                            </span>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            {formatAbsoluteJakarta(device.last_seen_at)}
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                ) : (
+                                                    <span className="text-xs text-muted-foreground">—</span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="pr-6 text-right">
+                                                <Button asChild variant="ghost" size="sm">
+                                                    <Link href={`/devices/${device.id}`}>Open</Link>
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TooltipProvider>
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
             )}
         </>
     );
