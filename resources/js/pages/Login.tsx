@@ -74,7 +74,7 @@ const Login: PageComponent<{ errors?: Record<string, string> }> = ({ errors = {}
                                     checked={data.remember}
                                     onChange={(e) => setData('remember', e.target.checked)}
                                 />
-                                Remember me for 30 days
+                                Remember me
                             </label>
 
                             <Button type="submit" size="lg" disabled={processing} className="mt-1 w-full">
@@ -85,9 +85,7 @@ const Login: PageComponent<{ errors?: Record<string, string> }> = ({ errors = {}
                     </CardContent>
                 </Card>
 
-                <p className="mt-6 text-center text-xs text-muted-foreground">
-                    Read-only Modbus monitoring · values shown are never simulated on this page
-                </p>
+                <p className="mt-6 text-center text-xs text-muted-foreground">Read-only Modbus monitoring</p>
             </div>
         </div>
     );

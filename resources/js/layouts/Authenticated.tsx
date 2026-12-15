@@ -161,7 +161,7 @@ const Authenticated: PageComponent<{ children?: ReactNode }> = ({ children }) =>
                 ) : null}
 
                 <div className="lg:pl-60">
-                    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:px-6">
+                    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-card px-4 sm:px-6">
                         <div className="flex items-center gap-2 lg:hidden">
                             <Button
                                 variant="ghost"
@@ -174,7 +174,9 @@ const Authenticated: PageComponent<{ children?: ReactNode }> = ({ children }) =>
                             <Brand compact />
                         </div>
 
-                        {user ? <UserMenu name={user.name} email={user.email} role={role} /> : null}
+                        <div className="ml-auto">
+                            {user ? <UserMenu name={user.name} email={user.email} role={role} /> : null}
+                        </div>
                     </header>
 
                     <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
