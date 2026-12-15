@@ -113,11 +113,8 @@ func upsertDevice(ctx context.Context, file deviceFile) (models.Device, error) {
 	}
 
 	if err := model.Update(ctx, &existing, db.Values{
-		"name":             file.Name,
-		"driver":           file.Driver,
-		"transport":        transport,
-		"connection":       db.NewJSON(file.Connection),
-		"poll_interval_ms": pollInterval,
+		"name":   file.Name,
+		"driver": file.Driver,
 	}); err != nil {
 		return models.Device{}, err
 	}

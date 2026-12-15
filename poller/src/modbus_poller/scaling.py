@@ -1,11 +1,3 @@
-"""Safe evaluation of scale expressions.
-
-Expressions use numeric literals, ``+ - * / ^ ( )`` and ``{tag_key}``
-placeholders that resolve to another tag's RAW value. ``^`` is exponentiation.
-
-We parse with ``ast`` and evaluate only a whitelist of nodes — never ``eval``.
-"""
-
 import ast
 import re
 
@@ -25,11 +17,10 @@ _UNARYOPS = {
 
 
 class ScalingError(Exception):
-    """Raised when a scale expression cannot be evaluated safely."""
+    pass
 
 
 def extract_keys(expr):
-    """Return the ``{key}`` placeholder names referenced by ``expr``."""
     return list(_PLACEHOLDER.findall(expr or ""))
 
 
@@ -57,8 +48,6 @@ def evaluate(expr, raw_values, fallbacks=None):
         return repr(float(value))
 
     try:
-        # Substitute placeholders first (values never contain '^'), then map
-        # the contract's '^' to Python exponentiation.
         substituted = _PLACEHOLDER.sub(substitute, expr)
         substituted = substituted.replace("^", "**")
         tree = ast.parse(substituted, mode="eval")
@@ -80,8 +69,6 @@ def _eval_node(node):
         if isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
             return float(node.value)
         raise ScalingError(f"unsupported literal {node.value!r}")
-    if isinstance(node, ast.Num):  # py3.7 compat; removed in 3.12
-        return float(node.n)
     if isinstance(node, ast.UnaryOp):
         op = _UNARYOPS.get(type(node.op))
         if op is None:

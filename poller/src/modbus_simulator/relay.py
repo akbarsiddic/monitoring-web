@@ -1,14 +1,3 @@
-"""A two-PTY relay that bridges a pymodbus serial server to a client.
-
-Each relay owns two PTY pairs. The Modbus server opens ``server_port`` (slave A)
-and the poller/client opens ``client_port`` (slave B). Bytes are forwarded
-between the two master file descriptors. Fault injection lives here:
-
-* ``fault_silent``  — drop every frame (client sees a timeout)
-* ``fault_garbage`` — corrupt the last 2 CRC bytes of each response frame
-* everything else   — transparent passthrough
-"""
-
 import os
 import pty
 import select

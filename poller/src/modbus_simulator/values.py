@@ -1,9 +1,6 @@
-"""Generate realistic register values for simulated devices."""
-
 import math
 import random
 
-# RAW (pre-scale) base values for well-known tag keys.
 _BASES = {
     "dpt": 3,
     "dct": 1,
@@ -76,7 +73,7 @@ class ValueGenerator:
 
     def update(self, dt):
         if self.behavior == "fault_stuck" and self.t > 0.0:
-            return  # frozen
+            return
         self.t += dt
         if self.behavior == "load_steps" and self.t > 0.0 and int(self.t) % 5 == 0:
             self._step_index += 1
@@ -103,7 +100,6 @@ class ValueGenerator:
             return self._eexp
 
         if tag.reg_type == "int16" or key == "temp":
-            # smooth sine around base, clamped to a sane climate range
             value = base + 30.0 * math.sin(self.t / 30.0) + self._noise(base)
             return value
         if key in ("f", "pfa", "pfb", "pfc", "pfsum"):

@@ -1,5 +1,3 @@
-"""Load a device profile YAML file (config/devices/*.yaml) for the simulator."""
-
 import yaml
 
 

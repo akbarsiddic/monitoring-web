@@ -115,16 +115,12 @@ class ConfigStore:
         self.load_fallbacks()
 
     def load_fallbacks(self):
-        """Optional (device_key, tag_key) -> fallback overrides.
-
-        Bridges the gap until the ``tags`` table carries a ``fallback`` column;
-        when the column exists it takes precedence.
-        """
+        """Optional (device_key, tag_key) -> fallback overrides."""
         path = self.fallbacks_path
         if not path or not os.path.exists(path):
             return
         try:
-            import yaml  # optional; profiles use it too
+            import yaml
         except ImportError:
             return
         try:

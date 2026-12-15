@@ -1,5 +1,3 @@
-"""Contiguous-register block planning and serialized Modbus reads."""
-
 import threading
 
 from pymodbus.exceptions import ModbusIOException
@@ -11,16 +9,11 @@ from .registers import register_count
 class BusError(Exception):
     def __init__(self, kind, message):
         super().__init__(message)
-        self.kind = kind  # 'timeout' | 'exception' | 'error'
+        self.kind = kind
         self.message = message
 
 
 def build_blocks(tags):
-    """Group ``tags`` into contiguous FC03 register blocks.
-
-    Returns a list of ``(start, count)`` reads ordered by address. Tags whose
-    registers overlap are read once.
-    """
     ranges = []
     for tag in tags:
         start = tag.register
@@ -37,11 +30,6 @@ def build_blocks(tags):
 
 
 def read_registers(client, unit_id, blocks):
-    """Read ``blocks`` via FC03 and return ``{register: raw_word}``.
-
-    Raises ``BusError`` on the first failure. ``unit_id`` is the Modbus slave
-    address.
-    """
     registers = {}
     for start, count in blocks:
         try:
@@ -72,8 +60,6 @@ def read_registers(client, unit_id, blocks):
 
 
 class BusLock:
-    """Serializes all Modbus bus access (poll loop vs. API test-read/scan)."""
-
     def __init__(self):
         self._lock = threading.Lock()
 

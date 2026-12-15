@@ -1,5 +1,3 @@
-"""Small aiohttp HTTP API for health, test-read, scan, and sim behavior."""
-
 import asyncio
 import threading
 
@@ -156,8 +154,6 @@ def create_app(config, poller, bus_lock, redis_client, database_url):
 
 
 def serve_in_thread(app, host, port, stop_event):
-    """Run the aiohttp app in a background thread until ``stop_event`` fires."""
-
     def _run():
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)

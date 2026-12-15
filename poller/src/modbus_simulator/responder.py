@@ -1,13 +1,3 @@
-"""A hand-rolled, synchronous Modbus RTU responder over a single PTY pair.
-
-Uses pymodbus's CRC tables for framing but performs the request/response loop
-synchronously (no asyncio), which makes fault injection deterministic:
-
-* ``fault_silent``  — read the request, send no reply (client times out)
-* ``fault_garbage`` — send the reply with the last 2 CRC bytes corrupted
-* other behaviors   — normal reply
-"""
-
 import os
 import pty
 import select
@@ -25,7 +15,7 @@ EXC_ILLEGAL_ADDRESS = 0x02
 
 class ModbusRTUResponder:
     def __init__(self, read_fn, unit_id=1, behavior="normal"):
-        self.read_fn = read_fn  # (addr, count) -> list[int]
+        self.read_fn = read_fn
         self.unit_id = unit_id
         self.behavior = behavior
         self.master_fd, self.slave_fd = pty.openpty()

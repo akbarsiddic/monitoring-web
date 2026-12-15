@@ -1,5 +1,3 @@
-"""The polling loop: read, decode, scale, validate, and write per device."""
-
 import threading
 import time
 from datetime import datetime, timezone
@@ -19,22 +17,25 @@ from .writer import Writer, iso_ts
 _USB_VENDORS = {0x1A86, 0x0403, 0x10C4}
 _DEFAULT_TIMEOUT_MS = 800
 
+_USB_NAME_HINTS = ("usbserial", "wchusbserial", "usbmodem", "SLAB_USBtoUART")
+
 
 def auto_detect_port():
-    ports = list(serial.tools.list_ports.comports())
-    usb = [p for p in ports if (p.vid or 0) in _USB_VENDORS]
-    cu = [p for p in ports if p.device.startswith("/dev/cu.")]
-    for p in usb:
+    """Return the USB-RS485 adapter's ``/dev/cu.*`` path, or None.
+
+    Only known USB-serial adapters qualify: guessing any ``/dev/cu.*`` can open
+    a Bluetooth or debug console port instead of the bus.
+    """
+    candidates = [
+        p
+        for p in serial.tools.list_ports.comports()
+        if (p.vid or 0) in _USB_VENDORS
+        or any(h in p.device for h in _USB_NAME_HINTS)
+    ]
+    for p in candidates:
         if p.device.startswith("/dev/cu."):
             return p.device
-    if usb:
-        return usb[0].device
-    if cu:
-        return cu[0].device
-    for p in ports:
-        if p.device.startswith("/dev/cu."):
-            return p.device
-    return None
+    return candidates[0].device if candidates else None
 
 
 def _conn_timeout_ms(device):
@@ -50,18 +51,17 @@ class Poller:
         self.config = config_store
         self.writer = writer
         self.bus_lock = bus_lock or BusLock()
-        self._clients = {}  # device.id -> (signature, client)
-        self._sims = {}  # device.key -> SimDevice
-        self._sim_behavior = {}  # device.key -> behavior
-        self._states = {}  # device.id -> DeviceState
-        self._slow_due = {}  # device.id -> {tag.key: monotonic}
-        self._raw_cache = {}  # device.id -> {tag.key: raw}
-        self._last_value = {}  # device.id -> {tag.key: (v, s, ts)}
-        self._last_status = {}  # device.id -> status str
+        self._clients = {}
+        self._sims = {}
+        self._sim_behavior = {}
+        self._states = {}
+        self._slow_due = {}
+        self._raw_cache = {}
+        self._last_value = {}
+        self._last_status = {}
         self._stop = threading.Event()
         self._thread = None
 
-    # -- lifecycle ------------------------------------------------------
     def start(self):
         if self._thread and self._thread.is_alive():
             return
@@ -96,7 +96,6 @@ class Poller:
                     pass
             self._stop.wait(0.1)
 
-    # -- per-device state ----------------------------------------------
     def _state_for(self, device):
         state = self._states.get(device.id)
         if state is None:
@@ -116,7 +115,6 @@ class Poller:
                 due_map[tag.key] = now + tag.interval_ms / 1000.0
         return fast + slow
 
-    # -- client management ----------------------------------------------
     def _conn_signature(self, device):
         conn = device.connection or {}
         return (
@@ -203,7 +201,6 @@ class Poller:
         except Exception:  # noqa: BLE001
             return False
 
-    # -- polling --------------------------------------------------------
     def _poll_device(self, device):
         state = self._state_for(device)
         now = time.monotonic()
@@ -244,7 +241,6 @@ class Poller:
         self._write_results(device, results, ts_iso)
         self._write_device_status(device, state, "")
 
-    # -- decode + scale -------------------------------------------------
     def _compute(self, device, tags, registers):
         raw_by_key = {}
         for tag in tags:
@@ -331,7 +327,6 @@ class Poller:
             self.writer.publish_status(device.id, state.status, reason, now_iso)
             self._last_status[device.id] = state.status
 
-    # -- API helpers ----------------------------------------------------
     def set_sim_behavior(self, device_key, behavior):
         self._sim_behavior[device_key] = behavior
         sim = self._sims.get(device_key)

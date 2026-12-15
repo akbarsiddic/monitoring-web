@@ -1,9 +1,3 @@
-"""An in-process Modbus RTU slave served over a PTY pair.
-
-The responder runs synchronously in a background thread (no asyncio); a second
-thread refreshes the register values from a ``ValueGenerator``.
-"""
-
 import threading
 import time
 
@@ -82,8 +76,6 @@ class _ProfileShim:
 
 
 def sim_device_from_tags(key, unit_id, tags, behavior="normal", baud=9600, seed=None):
-    """Build a ``SimDevice`` from duck-typed tag objects (e.g. the poller's
-    ``TagConfig`` loaded from Postgres)."""
     from .profile import SimTag
 
     sim_tags = [

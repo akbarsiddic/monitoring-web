@@ -1,5 +1,3 @@
-"""Sample status codes and the per-device health state machine."""
-
 import time
 
 GOOD = 0
@@ -24,13 +22,6 @@ def status_name(code):
 
 
 class DeviceState:
-    """Tracks one device's health and retry backoff.
-
-    * 2 missed poll intervals -> ``stale``
-    * 3 consecutive timeouts -> ``offline``
-    * exponential backoff (2x per failure, capped at 60s) before retrying.
-    """
-
     def __init__(self, poll_interval_ms):
         self.poll_interval_s = max(poll_interval_ms, 50) / 1000.0
         self.consecutive_failures = 0
@@ -55,7 +46,6 @@ class DeviceState:
         self.status = "online"
 
     def on_failure(self, timeout, now=None):
-        """Record a failed poll. ``timeout`` is True for a no-reply/timeout."""
         now = time.monotonic() if now is None else now
         self.consecutive_failures += 1
         if timeout:

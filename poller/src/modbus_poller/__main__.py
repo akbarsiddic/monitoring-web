@@ -1,5 +1,3 @@
-"""Web Monitoring poller entry point."""
-
 import argparse
 import os
 import signal

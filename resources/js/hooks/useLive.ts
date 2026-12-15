@@ -8,7 +8,6 @@ export interface UseLiveResult {
     paused: boolean;
     setPaused: (paused: boolean) => void;
     lastUpdated: string | null;
-    /** Rolling 5-minute GOOD-value buffer keyed `"<deviceKey>:<tagKey>"`. */
     history: Record<string, SeriesPoint[]>;
 }
 
@@ -54,9 +53,7 @@ export function useLive(intervalMs = 1000, initial: LiveSnapshot | null = null):
                     }
                     return next;
                 });
-            } catch {
-                // Ignore transient network errors and keep the last good snapshot.
-            }
+            } catch {}
         };
 
         void poll();

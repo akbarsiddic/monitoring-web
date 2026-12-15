@@ -1,5 +1,3 @@
-// Prop shapes mirror docs/CONTRACT.md §5 & §9; ambiguous choices live in types/NOTES.md.
-
 import type { ReactNode } from 'react';
 
 export type SampleStatus = 'GOOD' | 'STALE' | 'OFFLINE' | 'BAD' | 'UNCERTAIN';

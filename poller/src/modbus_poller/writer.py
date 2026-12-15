@@ -1,5 +1,3 @@
-"""Batch Postgres sample writes and Redis last-value / status / pub-sub."""
-
 import json
 from datetime import datetime, timezone
 
