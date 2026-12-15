@@ -84,6 +84,17 @@ func Show(r *web.Request) *web.Response {
 	})
 }
 
+func Create(r *web.Request) *web.Response {
+	if err := auth.Authorize(r, models.ManageDevices()); err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Devices/Edit", inertia.Props{
+		"device": nil,
+		"tags":   []models.Tag{},
+	})
+}
+
 func Edit(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.ManageDevices()); err != nil {
 		return web.Fail(err)

@@ -25,6 +25,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/", dashboard.Show).Name("dashboard")
 
 		route.Get("/devices", devices.Index).Name("devices.index")
+		route.Get("/devices/create", devices.Create).Name("devices.create")
 		route.Get("/devices/{device}", devices.Show).Name("devices.show")
 		route.Get("/devices/{device}/edit", devices.Edit).Name("devices.edit")
 		route.Post("/devices", devices.Store)
