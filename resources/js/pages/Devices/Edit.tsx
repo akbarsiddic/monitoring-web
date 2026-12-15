@@ -1,8 +1,13 @@
-import { useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
+import { Loader2, Play, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import Card from '../../components/Card';
-import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Field, FieldError, Input, Label, Select } from '../../components/ui/input';
+import { EmptyState, PageHeader } from '../../components/ui/primitives';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import Authenticated from '../../layouts/Authenticated';
 import { postJson } from '../../lib/http';
 import type {
@@ -10,7 +15,6 @@ import type {
     DeviceSummary,
     PageComponent,
     RegisterType,
-    SampleStatus,
     ScanResponse,
     Tag,
     TestReadResponse,
@@ -111,9 +115,6 @@ function toFormData(device: EditDevice | null, tags: Tag[]): DeviceForm {
     };
 }
 
-const inputClass =
-    'w-full rounded-lg border border-ink-600 bg-ink-800 px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500';
-
 const DevicesEdit: PageComponent<Props> = ({ device, tags }) => {
     const { data, setData, post, patch, processing, errors } = useForm<DeviceForm>(toFormData(device, tags));
 
@@ -191,341 +192,391 @@ const DevicesEdit: PageComponent<Props> = ({ device, tags }) => {
 
     return (
         <>
+            <Head title={isCreate ? 'New device' : `Edit ${device.name}`} />
+
             <PageHeader
                 title={isCreate ? 'New device' : `Edit ${device.name}`}
-                subtitle={isCreate ? undefined : device.key}
+                description={isCreate ? 'Register a device, its connection and its registers.' : device.key}
             />
 
             <form onSubmit={submit} className="flex flex-col gap-6">
                 <Card>
-                    <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-400">Device</h2>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <div>
-                            <label htmlFor="name" className="mb-1 block text-sm font-medium text-gray-300">
-                                Name
-                            </label>
-                            <input
-                                id="name"
-                                className={inputClass}
-                                value={data.name}
-                                onChange={(e) => setData('name', e.target.value)}
-                            />
-                            {errors.name ? <p className="mt-1 text-xs text-red-400">{errors.name}</p> : null}
+                    <CardHeader>
+                        <CardTitle>Device</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <Field>
+                                <Label htmlFor="name">Name</Label>
+                                <Input
+                                    id="name"
+                                    value={data.name}
+                                    onChange={(e) => setData('name', e.target.value)}
+                                    aria-invalid={Boolean(errors.name)}
+                                />
+                                <FieldError>{errors.name}</FieldError>
+                            </Field>
+
+                            <Field>
+                                <Label htmlFor="key">Key</Label>
+                                <Input
+                                    id="key"
+                                    className="font-mono"
+                                    value={data.key}
+                                    onChange={(e) => setData('key', e.target.value)}
+                                    aria-invalid={Boolean(errors.key)}
+                                />
+                                <FieldError>{errors.key}</FieldError>
+                            </Field>
+
+                            <Field>
+                                <Label htmlFor="driver">Driver</Label>
+                                <Input
+                                    id="driver"
+                                    list="driver-options"
+                                    value={data.driver}
+                                    onChange={(e) => setData('driver', e.target.value)}
+                                    aria-invalid={Boolean(errors.driver)}
+                                />
+                                <datalist id="driver-options">
+                                    <option value="acrel_amc" />
+                                    <option value="generic_humidity" />
+                                </datalist>
+                                <FieldError>{errors.driver}</FieldError>
+                            </Field>
+
+                            <Field>
+                                <Label htmlFor="transport">Transport</Label>
+                                <Select
+                                    id="transport"
+                                    value={data.transport}
+                                    onChange={(e) => setTransport(e.target.value as Transport)}
+                                >
+                                    <option value="rtu">RTU (serial)</option>
+                                    <option value="rtu_over_tcp">RTU over TCP</option>
+                                    <option value="sim">Simulator</option>
+                                </Select>
+                            </Field>
                         </div>
-                        <div>
-                            <label htmlFor="key" className="mb-1 block text-sm font-medium text-gray-300">
-                                Key
-                            </label>
-                            <input
-                                id="key"
-                                className={inputClass}
-                                value={data.key}
-                                onChange={(e) => setData('key', e.target.value)}
-                            />
-                            {errors.key ? <p className="mt-1 text-xs text-red-400">{errors.key}</p> : null}
-                        </div>
-                        <div>
-                            <label htmlFor="driver" className="mb-1 block text-sm font-medium text-gray-300">
-                                Driver
-                            </label>
-                            <input
-                                id="driver"
-                                className={inputClass}
-                                list="driver-options"
-                                value={data.driver}
-                                onChange={(e) => setData('driver', e.target.value)}
-                            />
-                            <datalist id="driver-options">
-                                <option value="acrel_amc" />
-                                <option value="generic_humidity" />
-                            </datalist>
-                            {errors.driver ? <p className="mt-1 text-xs text-red-400">{errors.driver}</p> : null}
-                        </div>
-                        <div>
-                            <label htmlFor="transport" className="mb-1 block text-sm font-medium text-gray-300">
-                                Transport
-                            </label>
-                            <select
-                                id="transport"
-                                className={inputClass}
-                                value={data.transport}
-                                onChange={(e) => setTransport(e.target.value as Transport)}
-                            >
-                                <option value="rtu">RTU (serial)</option>
-                                <option value="rtu_over_tcp">RTU over TCP</option>
-                                <option value="sim">Simulator</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label htmlFor="poll_interval_ms" className="mb-1 block text-sm font-medium text-gray-300">
-                                Poll interval (ms)
-                            </label>
-                            <input
-                                id="poll_interval_ms"
-                                type="number"
-                                className={inputClass}
-                                value={data.poll_interval_ms}
-                                onChange={(e) => setData('poll_interval_ms', Number(e.target.value))}
-                            />
-                        </div>
-                        <label className="flex items-center gap-2 self-end pb-2 text-sm text-gray-300">
-                            <input
-                                type="checkbox"
-                                checked={data.enabled}
-                                onChange={(e) => setData('enabled', e.target.checked)}
-                                className="h-4 w-4 rounded border-ink-600 bg-ink-800 text-cyan-500 focus:ring-cyan-500"
-                            />
-                            Enabled
-                        </label>
-                    </div>
+                    </CardContent>
                 </Card>
 
                 <Card>
-                    <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-400">Connection</h2>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        {CONNECTION_FIELDS[data.transport].map((field) => {
-                            const value = (data.connection as unknown as Record<string, string | number | null>)[
-                                field.name
-                            ];
-                            return (
-                                <div key={field.name}>
-                                    <label
-                                        htmlFor={`connection-${field.name}`}
-                                        className="mb-1 block text-sm font-medium text-gray-300"
-                                    >
-                                        {field.label}
-                                    </label>
+                    <CardHeader>
+                        <CardTitle>Connection</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            {CONNECTION_FIELDS[data.transport].map((field) => {
+                                const value = (data.connection as unknown as Record<string, string | number | null>)[
+                                    field.name
+                                ];
+                                return (
+                                    <Field key={field.name}>
+                                        <Label htmlFor={`connection-${field.name}`}>{field.label}</Label>
+                                        <Input
+                                            id={`connection-${field.name}`}
+                                            type={field.type}
+                                            className="tabular"
+                                            value={value ?? ''}
+                                            onChange={(e) =>
+                                                setConnection(
+                                                    field.name,
+                                                    field.type === 'number' ? Number(e.target.value) : e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                );
+                            })}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Poll</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <Field>
+                                <Label htmlFor="poll_interval_ms">Poll interval (ms)</Label>
+                                <Input
+                                    id="poll_interval_ms"
+                                    type="number"
+                                    className="tabular"
+                                    value={data.poll_interval_ms}
+                                    onChange={(e) => setData('poll_interval_ms', Number(e.target.value))}
+                                    aria-invalid={Boolean(errors.poll_interval_ms)}
+                                />
+                                <FieldError>{errors.poll_interval_ms}</FieldError>
+                            </Field>
+
+                            <Field>
+                                <Label htmlFor="enabled">Enabled</Label>
+                                <div className="flex h-9 items-center">
                                     <input
-                                        id={`connection-${field.name}`}
-                                        type={field.type}
-                                        className={inputClass}
-                                        value={value ?? ''}
-                                        onChange={(e) =>
-                                            setConnection(
-                                                field.name,
-                                                field.type === 'number' ? Number(e.target.value) : e.target.value,
-                                            )
-                                        }
+                                        id="enabled"
+                                        type="checkbox"
+                                        checked={data.enabled}
+                                        onChange={(e) => setData('enabled', e.target.checked)}
+                                        className="size-4 rounded border-input accent-primary"
                                     />
                                 </div>
-                            );
-                        })}
-                    </div>
+                            </Field>
+                        </div>
+                    </CardContent>
                 </Card>
 
-                <Card>
-                    <div className="mb-4 flex items-center justify-between">
-                        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Tags</h2>
-                        <button
-                            type="button"
-                            onClick={addTag}
-                            className="inline-flex items-center gap-1 rounded-md border border-ink-600 bg-ink-800 px-2.5 py-1 text-xs font-medium text-gray-300 hover:bg-ink-700"
-                        >
-                            + Add tag
-                        </button>
-                    </div>
-
-                    {data.tags.length === 0 ? (
-                        <p className="text-sm text-gray-500">No tags.</p>
-                    ) : (
-                        <div className="flex flex-col gap-3">
-                            {data.tags.map((tag, index) => (
-                                <div key={index} className="rounded-lg border border-ink-700 bg-ink-800 p-3">
-                                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Key</label>
-                                            <input
-                                                className={inputClass}
-                                                value={tag.key}
-                                                onChange={(e) => updateTag(index, { key: e.target.value })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Name</label>
-                                            <input
-                                                className={inputClass}
-                                                value={tag.name}
-                                                onChange={(e) => updateTag(index, { name: e.target.value })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Register</label>
-                                            <input
-                                                type="number"
-                                                className={inputClass}
-                                                value={tag.register}
-                                                onChange={(e) => updateTag(index, { register: Number(e.target.value) })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Reg type</label>
-                                            <select
-                                                className={inputClass}
-                                                value={tag.reg_type}
-                                                onChange={(e) =>
-                                                    updateTag(index, { reg_type: e.target.value as RegisterType })
-                                                }
-                                            >
-                                                {REG_TYPES.map((rt) => (
-                                                    <option key={rt} value={rt}>
-                                                        {rt}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Scale</label>
-                                            <input
-                                                className={inputClass}
-                                                value={tag.scale}
-                                                onChange={(e) => updateTag(index, { scale: e.target.value })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Group</label>
-                                            <input
-                                                className={inputClass}
-                                                value={tag.display_group}
-                                                onChange={(e) => updateTag(index, { display_group: e.target.value })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Unit</label>
-                                            <input
-                                                className={inputClass}
-                                                value={tag.unit}
-                                                onChange={(e) => updateTag(index, { unit: e.target.value })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Decimals</label>
-                                            <input
-                                                type="number"
-                                                className={inputClass}
-                                                value={tag.decimals}
-                                                onChange={(e) => updateTag(index, { decimals: Number(e.target.value) })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Min</label>
-                                            <input
-                                                type="number"
-                                                className={inputClass}
-                                                value={tag.min ?? ''}
-                                                onChange={(e) =>
-                                                    updateTag(index, {
-                                                        min: e.target.value === '' ? null : Number(e.target.value),
-                                                    })
-                                                }
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs text-gray-500">Max</label>
-                                            <input
-                                                type="number"
-                                                className={inputClass}
-                                                value={tag.max ?? ''}
-                                                onChange={(e) =>
-                                                    updateTag(index, {
-                                                        max: e.target.value === '' ? null : Number(e.target.value),
-                                                    })
-                                                }
-                                            />
-                                        </div>
-                                        <div className="flex items-end">
-                                            <button
-                                                type="button"
-                                                onClick={() => removeTag(index)}
-                                                className="rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-2 text-xs font-medium text-red-300 hover:bg-red-500/20"
-                                            >
-                                                Remove
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
+                <Card className="gap-3">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <CardTitle>Tags</CardTitle>
+                            <Badge variant="muted" className="tabular">
+                                {data.tags.length}
+                            </Badge>
                         </div>
-                    )}
+                        <Button type="button" variant="ghost" size="icon-sm" onClick={addTag} aria-label="Add tag">
+                            <Plus />
+                        </Button>
+                    </CardHeader>
+                    <CardContent className="px-0">
+                        {data.tags.length === 0 ? (
+                            <div className="px-6">
+                                <EmptyState
+                                    title="No tags"
+                                    hint="Add a tag to choose which registers this device polls."
+                                    action={
+                                        <Button type="button" variant="outline" size="sm" onClick={addTag}>
+                                            <Plus />
+                                            Add tag
+                                        </Button>
+                                    }
+                                />
+                            </div>
+                        ) : (
+                            <Table className="min-w-[1120px]">
+                                <TableHeader>
+                                    <TableRow className="hover:bg-transparent">
+                                        <TableHead className="pl-6">Key</TableHead>
+                                        <TableHead>Name</TableHead>
+                                        <TableHead>Register</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead>Scale</TableHead>
+                                        <TableHead>Group</TableHead>
+                                        <TableHead>Unit</TableHead>
+                                        <TableHead>Decimals</TableHead>
+                                        <TableHead>Min</TableHead>
+                                        <TableHead>Max</TableHead>
+                                        <TableHead className="pr-6 text-right">
+                                            <span className="sr-only">Actions</span>
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {data.tags.map((tag, index) => (
+                                        <TableRow key={index}>
+                                            <TableCell className="pl-6">
+                                                <Input
+                                                    className="h-8 w-32 font-mono"
+                                                    aria-label={`Tag ${index + 1} key`}
+                                                    value={tag.key}
+                                                    onChange={(e) => updateTag(index, { key: e.target.value })}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Input
+                                                    className="h-8 w-36"
+                                                    aria-label={`Tag ${index + 1} name`}
+                                                    value={tag.name}
+                                                    onChange={(e) => updateTag(index, { name: e.target.value })}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Input
+                                                    type="number"
+                                                    className="tabular h-8 w-20"
+                                                    aria-label={`Tag ${index + 1} register`}
+                                                    value={tag.register}
+                                                    onChange={(e) =>
+                                                        updateTag(index, { register: Number(e.target.value) })
+                                                    }
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Select
+                                                    className="h-8 w-24"
+                                                    aria-label={`Tag ${index + 1} register type`}
+                                                    value={tag.reg_type}
+                                                    onChange={(e) =>
+                                                        updateTag(index, { reg_type: e.target.value as RegisterType })
+                                                    }
+                                                >
+                                                    {REG_TYPES.map((rt) => (
+                                                        <option key={rt} value={rt}>
+                                                            {rt}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Input
+                                                    className="h-8 w-20 font-mono"
+                                                    aria-label={`Tag ${index + 1} scale`}
+                                                    value={tag.scale}
+                                                    onChange={(e) => updateTag(index, { scale: e.target.value })}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Input
+                                                    className="h-8 w-28"
+                                                    aria-label={`Tag ${index + 1} display group`}
+                                                    value={tag.display_group}
+                                                    onChange={(e) =>
+                                                        updateTag(index, { display_group: e.target.value })
+                                                    }
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Input
+                                                    className="h-8 w-20"
+                                                    aria-label={`Tag ${index + 1} unit`}
+                                                    value={tag.unit}
+                                                    onChange={(e) => updateTag(index, { unit: e.target.value })}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Input
+                                                    type="number"
+                                                    className="tabular h-8 w-20"
+                                                    aria-label={`Tag ${index + 1} decimals`}
+                                                    value={tag.decimals}
+                                                    onChange={(e) =>
+                                                        updateTag(index, { decimals: Number(e.target.value) })
+                                                    }
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Input
+                                                    type="number"
+                                                    className="tabular h-8 w-20"
+                                                    aria-label={`Tag ${index + 1} minimum`}
+                                                    value={tag.min ?? ''}
+                                                    onChange={(e) =>
+                                                        updateTag(index, {
+                                                            min: e.target.value === '' ? null : Number(e.target.value),
+                                                        })
+                                                    }
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Input
+                                                    type="number"
+                                                    className="tabular h-8 w-20"
+                                                    aria-label={`Tag ${index + 1} maximum`}
+                                                    value={tag.max ?? ''}
+                                                    onChange={(e) =>
+                                                        updateTag(index, {
+                                                            max: e.target.value === '' ? null : Number(e.target.value),
+                                                        })
+                                                    }
+                                                />
+                                            </TableCell>
+                                            <TableCell className="pr-6 text-right">
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon-sm"
+                                                    onClick={() => removeTag(index)}
+                                                    aria-label={`Remove tag ${index + 1}`}
+                                                >
+                                                    <Trash2 />
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        )}
+                    </CardContent>
                 </Card>
 
                 {!isCreate ? (
-                    <Card>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Diagnostics</h2>
-                            <button
-                                type="button"
-                                onClick={runTestRead}
-                                disabled={busy}
-                                className="rounded-md bg-cyan-500 px-3 py-1.5 text-sm font-semibold text-ink-950 hover:bg-cyan-400 disabled:opacity-60"
-                            >
-                                Test read
-                            </button>
-                            <button
-                                type="button"
-                                onClick={runScan}
-                                disabled={busy}
-                                className="rounded-md border border-ink-600 bg-ink-800 px-3 py-1.5 text-sm font-medium text-gray-300 hover:bg-ink-700 disabled:opacity-60"
-                            >
-                                Scan bus
-                            </button>
-                        </div>
-
-                        {testError ? <p className="mt-3 text-sm text-red-400">{testError}</p> : null}
-                        {testRead ? (
-                            <div className="mt-4 overflow-x-auto">
-                                <table className="w-full min-w-[560px] text-left text-sm">
-                                    <thead>
-                                        <tr className="border-b border-ink-700 text-xs uppercase tracking-wide text-gray-500">
-                                            <th className="px-2 py-2 font-medium">Tag</th>
-                                            <th className="px-2 py-2 font-medium">Raw</th>
-                                            <th className="px-2 py-2 font-medium">Scaled</th>
-                                            <th className="px-2 py-2 font-medium">Status</th>
-                                            <th className="px-2 py-2 font-medium">Reason</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {Object.entries(testRead.tags).map(([key, result]) => (
-                                            <tr key={key} className="border-b border-ink-800 last:border-0">
-                                                <td className="px-2 py-2 font-mono text-xs text-gray-300">{key}</td>
-                                                <td className="px-2 py-2 font-mono text-xs text-gray-400">
-                                                    {result.raw === null ? '—' : result.raw}
-                                                </td>
-                                                <td className="px-2 py-2 font-mono text-xs text-gray-400">
-                                                    {result.scaled === null ? '—' : result.scaled}
-                                                </td>
-                                                <td className="px-2 py-2">
-                                                    <StatusBadge status={result.status as SampleStatus} />
-                                                </td>
-                                                <td className="px-2 py-2 text-xs text-gray-500">
-                                                    {result.reason ?? ''}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                    <Card className="gap-4">
+                        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+                            <CardTitle>Diagnostics</CardTitle>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button type="button" variant="outline" size="sm" onClick={runTestRead} disabled={busy}>
+                                    {busy ? <Loader2 className="animate-spin" /> : <Play />}
+                                    Test read
+                                </Button>
+                                <Button type="button" variant="outline" size="sm" onClick={runScan} disabled={busy}>
+                                    {busy ? <Loader2 className="animate-spin" /> : <Search />}
+                                    Scan bus
+                                </Button>
                             </div>
-                        ) : null}
-
-                        {scanError ? <p className="mt-3 text-sm text-red-400">{scanError}</p> : null}
-                        {scan ? (
-                            <p className="mt-3 text-sm text-gray-300">
-                                Found unit ids:{' '}
-                                <span className="font-mono text-gray-100">
-                                    {scan.found.length > 0 ? scan.found.join(', ') : 'none'}
-                                </span>
-                            </p>
+                        </CardHeader>
+                        <CardContent className="flex flex-col gap-2">
+                            {testError ? <p className="text-sm text-destructive">{testError}</p> : null}
+                            {scanError ? <p className="text-sm text-destructive">{scanError}</p> : null}
+                            {scan ? (
+                                <p className="text-sm text-muted-foreground">
+                                    Found unit ids:{' '}
+                                    <span className="font-mono text-foreground">
+                                        {scan.found.length > 0 ? scan.found.join(', ') : 'none'}
+                                    </span>
+                                </p>
+                            ) : null}
+                            {!testRead && !testError && !scan && !scanError ? (
+                                <p className="text-sm text-muted-foreground">
+                                    Run a test read to check each register, or scan the bus for responding unit ids.
+                                </p>
+                            ) : null}
+                        </CardContent>
+                        {testRead ? (
+                            <CardContent className="px-0">
+                                <div className="border-t">
+                                    <Table className="min-w-[560px]">
+                                        <TableHeader>
+                                            <TableRow className="hover:bg-transparent">
+                                                <TableHead className="pl-6">Tag</TableHead>
+                                                <TableHead>Raw</TableHead>
+                                                <TableHead>Scaled</TableHead>
+                                                <TableHead>Status</TableHead>
+                                                <TableHead className="pr-6">Reason</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {Object.entries(testRead.tags).map(([key, result]) => (
+                                                <TableRow key={key}>
+                                                    <TableCell className="pl-6 font-mono text-xs">{key}</TableCell>
+                                                    <TableCell className="tabular font-mono text-xs text-muted-foreground">
+                                                        {result.raw === null ? '—' : result.raw}
+                                                    </TableCell>
+                                                    <TableCell className="tabular font-mono text-xs text-muted-foreground">
+                                                        {result.scaled === null ? '—' : result.scaled}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <StatusBadge status={result.status} />
+                                                    </TableCell>
+                                                    <TableCell className="pr-6 text-xs text-muted-foreground">
+                                                        {result.reason ?? ''}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </CardContent>
                         ) : null}
                     </Card>
                 ) : null}
 
                 <div className="flex items-center gap-3">
-                    <button
-                        type="submit"
-                        disabled={processing}
-                        className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
+                    <Button type="submit" disabled={processing}>
+                        {processing ? <Loader2 className="animate-spin" /> : null}
                         {processing ? 'Saving…' : 'Save device'}
-                    </button>
+                    </Button>
                 </div>
             </form>
         </>
