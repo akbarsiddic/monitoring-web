@@ -46,6 +46,8 @@ jobs:
               with:
                   go-version-file: go.mod
                   check-latest: true
+            - name: Format
+              run: test -z "$(gofmt -l . | grep -v node_modules)"
             - name: Build
               run: go build ./...
             - name: Vet
@@ -82,5 +84,7 @@ jobs:
               run: |
                   python -m pip install --upgrade pip
                   pip install -r poller/requirements-dev.txt
+            - name: Lint
+              run: cd poller && ruff check . && ruff format --check .
             - name: Test
               run: cd poller && python -m pytest tests -q

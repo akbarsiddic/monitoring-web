@@ -37,15 +37,13 @@ def read_registers(client, unit_id, blocks, fc=3):
                 result = client.read_input_registers(start, count=count, slave=unit_id)
             else:
                 result = client.read_holding_registers(start, count=count, slave=unit_id)
-        except Exception as exc:  # noqa: BLE001 - transport error = timeout
+        except Exception as exc:
             raise BusError("timeout", f"read {start}+{count}: {exc}") from exc
 
         if isinstance(result, ModbusIOException):
             raise BusError("timeout", f"read {start}+{count}: {result}")
         if isinstance(result, ExceptionResponse):
-            raise BusError(
-                "exception", f"read {start}+{count}: code {result.exception_code}"
-            )
+            raise BusError("exception", f"read {start}+{count}: code {result.exception_code}")
         if getattr(result, "isError", lambda: False)():
             raise BusError("error", f"read {start}+{count}: {result}")
 

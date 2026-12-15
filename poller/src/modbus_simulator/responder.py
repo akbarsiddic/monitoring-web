@@ -1,3 +1,4 @@
+import contextlib
 import os
 import pty
 import select
@@ -38,10 +39,8 @@ class ModbusRTUResponder:
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=1.0)
-        try:
+        with contextlib.suppress(OSError):
             os.close(self.master_fd)
-        except OSError:
-            pass
 
     def _run(self):
         while not self._stop.is_set():
@@ -60,10 +59,8 @@ class ModbusRTUResponder:
         if 0 < len(data) < 4:
             readable, _, _ = select.select([self.master_fd], [], [], 0.05)
             if readable:
-                try:
+                with contextlib.suppress(OSError):
                     data += os.read(self.master_fd, 256)
-                except OSError:
-                    pass
         return data
 
     def _handle(self, frame):
@@ -108,7 +105,5 @@ class ModbusRTUResponder:
         return body + struct.pack(">H", FramerRTU.compute_CRC(body))
 
     def _write(self, frame):
-        try:
+        with contextlib.suppress(OSError):
             os.write(self.master_fd, frame)
-        except OSError:
-            pass

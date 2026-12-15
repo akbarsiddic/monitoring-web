@@ -3,7 +3,7 @@ PY := .venv/bin/python
 POLLER_ENV := PYTHONPATH=poller/src
 ARGS ?=
 
-.PHONY: help infra up down setup dev build migrate seed poller sim test check clean prod-up prod-down prod-migrate
+.PHONY: help infra up down setup dev build migrate seed poller sim test check lint clean prod-up prod-down prod-migrate
 
 help:
 	@echo "Web Monitoring — dev commands"
@@ -18,6 +18,7 @@ help:
 	@echo "  make sim        run a standalone simulator (prints its PTY port)"
 	@echo "  make test       Go tests + Python tests"
 	@echo "  make check      typecheck + lint frontend"
+	@echo "  make lint       gofmt + go vet + ruff"
 	@echo "  make prod-up    build + start the production stack (docker-compose.prod.yml)"
 	@echo "  make prod-migrate  run migrations in the production app container"
 
@@ -63,6 +64,12 @@ test:
 check:
 	npm run types:check
 	npm run check
+
+lint:
+	@test -z "$(shell gofmt -l . | grep -v node_modules)" || (echo "gofmt:"; gofmt -l .; exit 1)
+	go vet ./...
+	cd poller && ../$(PY) -m ruff check .
+	cd poller && ../$(PY) -m ruff format --check .
 
 prod-up:
 	docker compose -f docker-compose.prod.yml up -d --build

@@ -126,7 +126,7 @@ class ValueGenerator:
     def _compose(self, values):
         regs = {}
         for tag in self.profile.tags:
-            raw = int(round(values[tag.key]))
+            raw = round(values[tag.key])
             if tag.reg_type == "uint32":
                 w0 = (raw >> 16) & 0xFFFF
                 w1 = raw & 0xFFFF

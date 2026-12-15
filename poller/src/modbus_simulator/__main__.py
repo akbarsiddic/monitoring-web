@@ -41,9 +41,7 @@ def main(argv=None):
     for i in range(args.load):
         unit_id = profile.unit_id + i
         seed = None if args.seed is None else args.seed + i
-        device = SimDevice(
-            profile, behavior=args.behavior, unit_id=unit_id, baud=args.baud, seed=seed
-        )
+        device = SimDevice(profile, behavior=args.behavior, unit_id=unit_id, baud=args.baud, seed=seed)
         device.start()
         devices.append(device)
         if args.load > 1:

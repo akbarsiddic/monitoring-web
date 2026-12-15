@@ -51,10 +51,7 @@ class SimDevice:
             self._apply()
 
     def _apply(self):
-        self._values = [
-            self.generator.registers.get(self._min_reg + i, 0)
-            for i in range(len(self._values))
-        ]
+        self._values = [self.generator.registers.get(self._min_reg + i, 0) for i in range(len(self._values))]
 
     def set_behavior(self, behavior):
         self.behavior = behavior

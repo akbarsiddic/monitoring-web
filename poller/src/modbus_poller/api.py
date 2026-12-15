@@ -1,23 +1,22 @@
 import asyncio
+import contextlib
 import threading
 
+import psycopg
 from aiohttp import web
 from pymodbus.client import ModbusSerialClient
 from pymodbus.exceptions import ModbusIOException
 from pymodbus.framer import FramerType
 from pymodbus.pdu import ExceptionResponse
 
-import psycopg
-
 from .poller import auto_detect_port
 
 
 def _check_db(database_url):
     try:
-        with psycopg.connect(database_url, connect_timeout=3) as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT 1")
-                cur.fetchone()
+        with psycopg.connect(database_url, connect_timeout=3) as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1")
+            cur.fetchone()
         return True
     except Exception:  # noqa: BLE001
         return False
@@ -32,9 +31,7 @@ def _check_redis(redis_client):
 
 async def health(request):
     app = request.app
-    db_ok = await asyncio.get_event_loop().run_in_executor(
-        None, _check_db, app["database_url"]
-    )
+    db_ok = await asyncio.get_event_loop().run_in_executor(None, _check_db, app["database_url"])
     redis_ok = _check_redis(app["redis"])
     ok = db_ok and redis_ok
     return web.json_response({"ok": ok, "db": db_ok, "redis": redis_ok, "poller": "running"})
@@ -45,7 +42,7 @@ async def test_read(request):
     try:
         body = await request.json()
     except Exception:  # noqa: BLE001
-        raise web.HTTPBadRequest(text="invalid JSON body")
+        raise web.HTTPBadRequest(text="invalid JSON body") from None
     device_key = body.get("device_key")
     if not device_key:
         raise web.HTTPBadRequest(text="missing device_key")
@@ -67,7 +64,7 @@ async def scan(request):
     try:
         body = await request.json()
     except Exception:  # noqa: BLE001
-        raise web.HTTPBadRequest(text="invalid JSON body")
+        raise web.HTTPBadRequest(text="invalid JSON body") from None
     port = body.get("port") or auto_detect_port()
     if not port:
         raise web.HTTPBadRequest(text="no serial port provided or detected")
@@ -108,10 +105,8 @@ def _probe_units(bus_lock, port, baud, bytesize, parity, stopbits):
                     continue
                 found.append(unit_id)
     finally:
-        try:
+        with contextlib.suppress(Exception):
             client.close()
-        except Exception:  # noqa: BLE001
-            pass
     return found
 
 
@@ -121,7 +116,7 @@ async def sim_behavior(request):
     try:
         body = await request.json()
     except Exception:  # noqa: BLE001
-        raise web.HTTPBadRequest(text="invalid JSON body")
+        raise web.HTTPBadRequest(text="invalid JSON body") from None
     behavior = body.get("behavior")
     if behavior not in _BEHAVIORS:
         raise web.HTTPBadRequest(text=f"behavior must be one of {_BEHAVIORS}")

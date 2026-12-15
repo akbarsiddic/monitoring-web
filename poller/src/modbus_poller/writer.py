@@ -31,8 +31,7 @@ class Writer:
         self._buffer = []
         with self.pg.cursor() as cur:
             cur.executemany(
-                "INSERT INTO samples (ts, tag_id, value, status) "
-                "VALUES (%s, %s, %s, %s)",
+                "INSERT INTO samples (ts, tag_id, value, status) VALUES (%s, %s, %s, %s)",
                 rows,
             )
         self.pg.commit()
@@ -48,15 +47,12 @@ class Writer:
         )
 
     def publish_live(self, device_id, tags, ts):
-        self.redis.publish(
-            "live", json.dumps({"device_id": device_id, "tags": tags, "ts": ts})
-        )
+        self.redis.publish("live", json.dumps({"device_id": device_id, "tags": tags, "ts": ts}))
 
     def write_device_row(self, device_id, status, last_seen):
         with self.pg.cursor() as cur:
             cur.execute(
-                "UPDATE devices SET status = %s, last_seen_at = %s, updated_at = now() "
-                "WHERE id = %s",
+                "UPDATE devices SET status = %s, last_seen_at = %s, updated_at = now() WHERE id = %s",
                 (status, last_seen or None, device_id),
             )
         self.pg.commit()
@@ -64,7 +60,5 @@ class Writer:
     def publish_status(self, device_id, status, reason, at):
         self.redis.publish(
             "status",
-            json.dumps(
-                {"device_id": device_id, "status": status, "reason": reason, "at": at}
-            ),
+            json.dumps({"device_id": device_id, "status": status, "reason": reason, "at": at}),
         )

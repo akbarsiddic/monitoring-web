@@ -102,9 +102,7 @@ def _discover_fallbacks_path():
 
 class ConfigStore:
     def __init__(self, database_url=None, fallbacks_path=None):
-        self.database_url = database_url or os.environ.get(
-            "DATABASE_URL", DEFAULT_DATABASE_URL
-        )
+        self.database_url = database_url or os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
         self.fallbacks_path = fallbacks_path or _discover_fallbacks_path()
         self._lock = threading.Lock()
         self._devices = []
@@ -124,7 +122,7 @@ class ConfigStore:
         except ImportError:
             return
         try:
-            with open(path, "r", encoding="utf-8") as fh:
+            with open(path, encoding="utf-8") as fh:
                 data = yaml.safe_load(fh) or {}
         except Exception:  # noqa: BLE001 - a broken override file must not crash
             return
@@ -163,11 +161,7 @@ def load_devices(database_url, fallbacks=None):
 
     result = []
     for row in devices:
-        tags = [
-            TagConfig(t)
-            for t in tags_by_device.get(row["id"], [])
-            if t["device_id"] == row["id"]
-        ]
+        tags = [TagConfig(t) for t in tags_by_device.get(row["id"], []) if t["device_id"] == row["id"]]
         for tag in tags:
             if tag.fallback is None:
                 tag.fallback = fallbacks.get((row["key"], tag.key))
@@ -186,8 +180,7 @@ def _tag_columns(conn):
     cols = list(TAG_COLUMNS)
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT column_name FROM information_schema.columns "
-            "WHERE table_name = 'tags' AND column_name = 'fallback'"
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'tags' AND column_name = 'fallback'"
         )
         if cur.fetchone():
             cols.append("fallback")

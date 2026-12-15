@@ -1,3 +1,4 @@
+import contextlib
 import os
 import pty
 import select
@@ -34,10 +35,8 @@ class PtyRelay:
         if self._thread:
             self._thread.join(timeout=1.0)
         for fd in (self.ma, self.mb):
-            try:
+            with contextlib.suppress(OSError):
                 os.close(fd)
-            except OSError:
-                pass
 
     def set_behavior(self, behavior):
         self.behavior = behavior
@@ -79,11 +78,7 @@ class PtyRelay:
         self._write(self.ma, data)
 
     def _maybe_flush(self, now):
-        if (
-            self.behavior == "fault_garbage"
-            and self._pending
-            and (now - self._last_byte) >= self.gap_s
-        ):
+        if self.behavior == "fault_garbage" and self._pending and (now - self._last_byte) >= self.gap_s:
             self._flush_frame()
 
     def _flush_frame(self):
@@ -96,7 +91,5 @@ class PtyRelay:
 
     @staticmethod
     def _write(fd, data):
-        try:
+        with contextlib.suppress(OSError):
             os.write(fd, data)
-        except OSError:
-            pass

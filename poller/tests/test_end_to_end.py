@@ -11,8 +11,18 @@ from modbus_simulator.server import sim_device_from_tags
 
 
 class _Tag:
-    def __init__(self, key, register, reg_type="uint16", part=None, scale="1",
-                 fallback=None, min_=None, max_=None, word_order="high_first"):
+    def __init__(
+        self,
+        key,
+        register,
+        reg_type="uint16",
+        part=None,
+        scale="1",
+        fallback=None,
+        min_=None,
+        max_=None,
+        word_order="high_first",
+    ):
         self.key = key
         self.name = key
         self.register = register
@@ -27,9 +37,7 @@ class _Tag:
 
 
 def _read_scaled(sim, tags, unit_id=1):
-    client = ModbusSerialClient(
-        sim.client_port, framer=FramerType.RTU, baudrate=9600, timeout=0.8
-    )
+    client = ModbusSerialClient(sim.client_port, framer=FramerType.RTU, baudrate=9600, timeout=0.8)
     try:
         assert client.connect()
         registers = read_registers(client, unit_id, build_blocks(tags))
@@ -37,10 +45,7 @@ def _read_scaled(sim, tags, unit_id=1):
         client.close()
     raws = {}
     for tag in tags:
-        words = [
-            registers[tag.register + i]
-            for i in range(2 if tag.reg_type == "uint32" else 1)
-        ]
+        words = [registers[tag.register + i] for i in range(2 if tag.reg_type == "uint32" else 1)]
         raws[tag.key] = decode(tag.reg_type, tag.word_order, tag.part, words)
     fallbacks = {t.key: t.fallback for t in tags}
     out = {}
@@ -96,9 +101,7 @@ def test_fault_silent_times_out():
     tags = [_Tag("rh", 0x0001, "uint16", scale="0.1")]
     sim = sim_device_from_tags("humidity-bench-01", 1, tags, behavior="fault_silent")
     sim.start()
-    client = ModbusSerialClient(
-        sim.client_port, framer=FramerType.RTU, baudrate=9600, timeout=0.4
-    )
+    client = ModbusSerialClient(sim.client_port, framer=FramerType.RTU, baudrate=9600, timeout=0.4)
     try:
         time.sleep(0.2)
         assert client.connect()

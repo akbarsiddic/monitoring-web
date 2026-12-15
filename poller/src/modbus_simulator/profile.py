@@ -20,7 +20,7 @@ class SimTag:
 
 class SimProfile:
     def __init__(self, path):
-        with open(path, "r", encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             data = yaml.safe_load(fh)
         self.key = data["key"]
         self.name = data.get("name", self.key)

@@ -1,3 +1,4 @@
+import contextlib
 import threading
 import time
 from datetime import datetime, timezone
@@ -12,7 +13,7 @@ from .bus import BusError, BusLock, build_blocks, read_registers
 from .quality import BAD, GOOD, OFFLINE, STALE, DeviceState, status_name
 from .registers import decode, register_count
 from .scaling import ScalingError, evaluate
-from .writer import Writer, iso_ts
+from .writer import iso_ts
 
 _USB_VENDORS = {0x1A86, 0x0403, 0x10C4}
 _DEFAULT_TIMEOUT_MS = 800
@@ -29,8 +30,7 @@ def auto_detect_port():
     candidates = [
         p
         for p in serial.tools.list_ports.comports()
-        if (p.vid or 0) in _USB_VENDORS
-        or any(h in p.device for h in _USB_NAME_HINTS)
+        if (p.vid or 0) in _USB_VENDORS or any(h in p.device for h in _USB_NAME_HINTS)
     ]
     cu = [p.device for p in candidates if p.device.startswith("/dev/cu.")]
     devices = cu or [p.device for p in candidates]
@@ -95,10 +95,8 @@ class Poller:
                         state = self._state_for(device)
                         state.on_failure(timeout=False)
             finally:
-                try:
+                with contextlib.suppress(Exception):
                     self.writer.flush()
-                except Exception:  # noqa: BLE001
-                    pass
             self._stop.wait(0.1)
 
     def _state_for(self, device):
@@ -193,10 +191,8 @@ class Poller:
 
     @staticmethod
     def _close_client(client):
-        try:
+        with contextlib.suppress(Exception):
             client.close()
-        except Exception:  # noqa: BLE001
-            pass
 
     def _connect(self, client):
         if client is None:
@@ -228,9 +224,7 @@ class Poller:
             with self.bus_lock:
                 registers = read_registers(client, unit_id, blocks, fc)
         except BusError as exc:
-            self._on_failure(
-                device, state, now, timeout=exc.kind == "timeout", reason=exc.message
-            )
+            self._on_failure(device, state, now, timeout=exc.kind == "timeout", reason=exc.message)
             return
 
         self._on_success(device, state, now, tags, registers)
@@ -260,10 +254,7 @@ class Poller:
     def _compute(self, device, tags, registers):
         raw_by_key = {}
         for tag in tags:
-            regs = [
-                registers.get(tag.register + i)
-                for i in range(register_count(tag.reg_type))
-            ]
+            regs = [registers.get(tag.register + i) for i in range(register_count(tag.reg_type))]
             if any(v is None for v in regs):
                 raw = None
             else:
@@ -315,7 +306,7 @@ class Poller:
     def _write_results(self, device, results, ts_iso):
         live_tags = {}
         last = self._last_value.setdefault(device.id, {})
-        for tag, raw, value, status, reason in results:
+        for tag, _raw, value, status, _reason in results:
             s = status_name(status)
             live_tags[tag.key] = {"v": value, "s": s, "ts": ts_iso}
             self.writer.write_live(device.id, tag.key, value, s, ts_iso)

@@ -1,4 +1,3 @@
-
 def _u16(word):
     return int(word) & 0xFFFF
 
@@ -8,6 +7,10 @@ def _s16(word):
     if w & 0x8000:
         w -= 0x10000
     return w
+
+
+def _s8(byte):
+    return byte - 0x100 if byte & 0x80 else byte
 
 
 def decode(reg_type, word_order, part, regs):
@@ -22,12 +25,7 @@ def decode(reg_type, word_order, part, regs):
         elif part == "low":
             w = w & 0xFF
         if reg_type == "int16":
-            if part == "high":
-                w = w - 0x100 if w & 0x80 else w
-            elif part == "low":
-                w = w - 0x100 if w & 0x80 else w
-            else:
-                w = _s16(regs[0])
+            w = _s8(w) if part in ("high", "low") else _s16(regs[0])
         return w
 
     if reg_type == "uint32":

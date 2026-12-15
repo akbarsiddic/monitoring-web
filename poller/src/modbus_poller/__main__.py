@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 import os
 import signal
 import threading
@@ -33,9 +34,7 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args = parse_args(argv)
-    database_url = args.database_url or os.environ.get(
-        "DATABASE_URL", DEFAULT_DATABASE_URL
-    )
+    database_url = args.database_url or os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
     redis_url = args.redis_url or os.environ.get("REDIS_URL", DEFAULT_REDIS_URL)
     api_port = args.api_port or int(os.environ.get("POLLER_API_PORT", DEFAULT_API_PORT))
 
@@ -62,14 +61,10 @@ def main(argv=None):
             time.sleep(0.2)
     finally:
         poller.stop()
-        try:
+        with contextlib.suppress(Exception):
             writer.flush()
-        except Exception:  # noqa: BLE001
-            pass
-        try:
+        with contextlib.suppress(Exception):
             pg.close()
-        except Exception:  # noqa: BLE001
-            pass
     return 0
 
 

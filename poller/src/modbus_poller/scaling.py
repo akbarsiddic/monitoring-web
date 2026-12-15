@@ -8,7 +8,7 @@ _BINOPS = {
     ast.Sub: lambda a, b: a - b,
     ast.Mult: lambda a, b: a * b,
     ast.Div: lambda a, b: a / b,
-    ast.Pow: lambda a, b: a ** b,
+    ast.Pow: lambda a, b: a**b,
 }
 _UNARYOPS = {
     ast.UAdd: lambda a: +a,
@@ -53,14 +53,14 @@ def evaluate(expr, raw_values, fallbacks=None):
         tree = ast.parse(substituted, mode="eval")
     except ScalingError:
         raise
-    except Exception as exc:  # noqa: BLE001 - any parse error is a bad expr
+    except Exception as exc:
         raise ScalingError(f"unparseable expression: {exc}") from exc
 
     try:
         return float(_eval_node(tree.body))
     except ScalingError:
         raise
-    except Exception as exc:  # noqa: BLE001 - div by zero, overflow, etc.
+    except Exception as exc:
         raise ScalingError(f"evaluation failed: {exc}") from exc
 
 
