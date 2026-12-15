@@ -1,44 +1,51 @@
-import type { LiveValue as LiveValueData, SampleStatus } from '../types';
 import { formatNumber } from '../lib/format';
+import { cn } from '../lib/utils';
+import type { LiveValue as LiveValueType } from '../types';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 interface Props {
-    value?: LiveValueData | null;
-    unit?: string;
-    decimals?: number;
+    live?: LiveValueType | null;
+    unit: string;
+    decimals: number;
+    size?: 'sm' | 'default' | 'lg' | 'xl';
     className?: string;
 }
 
-function reason(status: SampleStatus): string {
-    switch (status) {
-        case 'STALE':
-            return 'Stale — value has not updated recently';
-        case 'OFFLINE':
-            return 'Offline — device is not reporting';
-        case 'BAD':
-            return 'Bad — value outside min/max or scaling failed';
-        case 'UNCERTAIN':
-            return 'Uncertain — read could not be verified';
-        case 'GOOD':
-            return 'Good';
-    }
-}
+const SIZES = {
+    sm: 'text-sm',
+    default: 'text-lg',
+    lg: 'text-2xl',
+    xl: 'text-3xl',
+} as const;
 
-export default function LiveValue({ value, unit, decimals = 1, className }: Props) {
-    if (!value || value.s !== 'GOOD' || typeof value.v !== 'number' || !Number.isFinite(value.v)) {
-        const status: SampleStatus = value?.s ?? 'OFFLINE';
-        return (
-            <span className={className ?? ''} title={reason(status)} aria-label={reason(status)}>
-                <span aria-hidden="true">—</span>
-            </span>
-        );
-    }
+export default function LiveValue({ live, unit, decimals, size = 'default', className }: Props) {
+    const missing = !live || live.v === null || live.s !== 'GOOD';
+    const reason = !live ? 'No data yet' : live.s === 'GOOD' ? `Updated ${live.ts ?? ''}` : `Data is ${live.s}`;
 
-    const number = formatNumber(value.v, decimals);
+    const content = (
+        <span
+            className={cn(
+                'tabular inline-flex items-baseline gap-0.5 font-semibold tracking-tight',
+                SIZES[size],
+                missing && 'text-muted-foreground',
+                className,
+            )}
+        >
+            {missing ? '—' : formatNumber(live.v as number, decimals)}
+            {!missing && unit ? <span className="text-xs font-medium text-muted-foreground">{unit}</span> : null}
+        </span>
+    );
+
+    if (!missing) return content;
 
     return (
-        <span className={className ?? ''}>
-            {number}
-            {unit ? <span className="ml-1 text-xs opacity-60">{unit}</span> : null}
-        </span>
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <span className="cursor-help decoration-muted-foreground/50 decoration-dotted underline-offset-4 hover:underline">
+                    {content}
+                </span>
+            </TooltipTrigger>
+            <TooltipContent>{reason}</TooltipContent>
+        </Tooltip>
     );
 }

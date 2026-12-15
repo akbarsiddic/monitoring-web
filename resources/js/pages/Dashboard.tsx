@@ -1,83 +1,112 @@
-import { Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { AlertTriangle, ArrowRight, CircleCheck } from 'lucide-react';
 import AlarmBadge from '../components/AlarmBadge';
-import Card from '../components/Card';
 import DeviceCard from '../components/DeviceCard';
-import EmptyState from '../components/EmptyState';
 import LastUpdated from '../components/LastUpdated';
-import PageHeader from '../components/PageHeader';
+import { Badge } from '../components/ui/badge';
+import { Card } from '../components/ui/card';
+import { EmptyState, PageHeader } from '../components/ui/primitives';
 import { useLive } from '../hooks/useLive';
 import Authenticated from '../layouts/Authenticated';
 import { formatRelative } from '../lib/format';
-import type { Alarm, DeviceSummary, PageComponent } from '../types';
+import type { Alarm, DeviceSummary, LiveSnapshot, PageComponent } from '../types';
 
 interface Props {
     devices: DeviceSummary[];
     alarms: Alarm[];
+    live?: LiveSnapshot | null;
 }
 
-const Dashboard: PageComponent<Props> = ({ devices, alarms }) => {
-    const { live, paused, setPaused, lastUpdated, history } = useLive(1000);
+const Dashboard: PageComponent<Props> = ({ devices, alarms, live: initialLive }) => {
+    const { live, history, paused, setPaused, lastUpdated } = useLive(1000, initialLive ?? null);
 
-    const openAlarms = alarms.filter((alarm) => alarm.state !== 'cleared');
+    const deviceLive = (key: string) => live?.devices?.[key] ?? null;
+    const sparklineFor = (key: string) => {
+        const tags = devices.find((device) => device.key === key)?.tags ?? [];
+        const first = tags.filter((tag) => !tag.hidden && tag.unit !== '').sort((a, b) => a.sort - b.sort)[0];
+        return first ? (history[`${key}:${first.key}`] ?? []) : [];
+    };
+
+    const online = devices.filter((device) => (deviceLive(device.key)?.status ?? device.status) === 'online').length;
 
     return (
         <>
+            <Head title="Overview" />
+
             <PageHeader
                 title="Overview"
-                subtitle="Fleet health at a glance"
-                actions={<LastUpdated at={lastUpdated} paused={paused} onTogglePause={() => setPaused(!paused)} />}
-            />
+                description={`${online} of ${devices.length} devices online · fleet health at a glance`}
+            >
+                <LastUpdated at={lastUpdated} paused={paused} onTogglePause={() => setPaused(!paused)} />
+            </PageHeader>
 
             {devices.length === 0 ? (
-                <EmptyState title="No devices" hint="Devices appear here once they are configured." />
+                <EmptyState
+                    title="No devices yet"
+                    hint="Add a device from the Devices page, or start with the simulator to see live values without hardware."
+                    action={
+                        <Link
+                            href="/simulator"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
+                        >
+                            Start with the simulator
+                            <ArrowRight className="size-4" />
+                        </Link>
+                    }
+                />
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {devices.map((device) => {
-                        const primaryTag = device.tags.filter((tag) => !tag.hidden).sort((a, b) => a.sort - b.sort)[0];
-                        const sparkline = primaryTag ? history[`${device.key}:${primaryTag.key}`] : undefined;
-                        return (
-                            <DeviceCard
-                                key={device.id}
-                                device={device}
-                                live={live?.devices?.[device.key]}
-                                sparkline={sparkline}
-                            />
-                        );
-                    })}
+                    {devices.map((device) => (
+                        <DeviceCard
+                            key={device.id}
+                            device={device}
+                            live={deviceLive(device.key)}
+                            sparkline={sparklineFor(device.key)}
+                        />
+                    ))}
                 </div>
             )}
 
-            <section className="mt-8">
-                <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Open alarms</h2>
-                    <Link href="/alarms" className="text-xs font-medium text-cyan-400 hover:text-cyan-300">
-                        View all →
-                    </Link>
-                </div>
+            <div className="mt-8 flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Open alarms</h2>
+                <Link href="/alarms" className="text-sm font-medium text-primary hover:underline">
+                    View all →
+                </Link>
+            </div>
 
-                {openAlarms.length === 0 ? (
-                    <Card className="border-dashed">
-                        <p className="text-sm text-gray-500">No open alarms.</p>
-                    </Card>
+            <Card className="mt-3 py-0">
+                {alarms.length === 0 ? (
+                    <div className="flex items-center gap-3 px-6 py-6">
+                        <CircleCheck className="size-5 text-success" />
+                        <div>
+                            <p className="text-sm font-medium">No open alarms</p>
+                            <p className="text-xs text-muted-foreground">Every device is within its thresholds.</p>
+                        </div>
+                    </div>
                 ) : (
-                    <ul className="flex flex-col gap-2">
-                        {openAlarms.slice(0, 8).map((alarm) => (
-                            <li
-                                key={alarm.id}
-                                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-ink-700 bg-ink-850 px-4 py-3"
-                            >
+                    <ul className="divide-y">
+                        {alarms.slice(0, 5).map((alarm) => (
+                            <li key={alarm.id} className="flex flex-wrap items-center gap-3 px-6 py-3">
                                 <AlarmBadge severity={alarm.severity} />
-                                <span className="min-w-0 flex-1 truncate text-sm text-gray-200">{alarm.message}</span>
-                                <span className="font-mono text-xs text-gray-500">
-                                    {alarm.device_key}
-                                    {alarm.tag_key ? ` / ${alarm.tag_key}` : ''}
+                                <span className="line-clamp-2 min-w-0 flex-1 text-sm lg:line-clamp-1">
+                                    {alarm.message}
                                 </span>
-                                <span className="text-xs text-gray-500">{formatRelative(alarm.raised_at)}</span>
+                                <Badge variant="muted" className="font-mono">
+                                    {alarm.device_key}
+                                </Badge>
+                                <span className="text-xs text-muted-foreground">{formatRelative(alarm.raised_at)}</span>
                             </li>
                         ))}
                     </ul>
                 )}
-            </section>
+            </Card>
+
+            {alarms.length > 0 ? (
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <AlertTriangle className="size-3.5" />
+                    Acknowledging an alarm keeps it visible until the value returns to normal.
+                </p>
+            ) : null}
         </>
     );
 };

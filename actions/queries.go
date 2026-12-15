@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/models"
+	"app/services"
 )
 
 func DeviceSummaries(ctx context.Context) ([]models.DeviceSummary, error) {
@@ -99,4 +100,8 @@ func sortedTags(tags []models.Tag) []models.Tag {
 	})
 
 	return tags
+}
+
+func SampleRetentionDays(ctx context.Context) int {
+	return services.From(ctx).SampleRetentionDays
 }

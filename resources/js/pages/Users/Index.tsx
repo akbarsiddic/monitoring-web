@@ -1,6 +1,9 @@
 import { router } from '@inertiajs/react';
-import EmptyState from '../../components/EmptyState';
-import PageHeader from '../../components/PageHeader';
+import { Badge } from '../../components/ui/badge';
+import { Card, CardContent } from '../../components/ui/card';
+import { Select } from '../../components/ui/input';
+import { EmptyState, PageHeader } from '../../components/ui/primitives';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import Authenticated from '../../layouts/Authenticated';
 import type { PageComponent, Role, User } from '../../types';
 
@@ -10,6 +13,13 @@ interface Props {
 
 const ROLES: Role[] = ['viewer', 'operator', 'engineer', 'admin'];
 
+const ROLE_VARIANT: Record<Role, 'muted' | 'warning' | 'info' | 'default'> = {
+    viewer: 'muted',
+    operator: 'warning',
+    engineer: 'info',
+    admin: 'default',
+};
+
 const UsersIndex: PageComponent<Props> = ({ users }) => {
     const changeRole = (user: User, role: Role) => {
         router.patch(`/users/${user.id}`, { role }, { preserveScroll: true });
@@ -17,44 +27,52 @@ const UsersIndex: PageComponent<Props> = ({ users }) => {
 
     return (
         <>
-            <PageHeader title="Users" subtitle={`${users.length} user${users.length === 1 ? '' : 's'}`} />
+            <PageHeader title="Users" description={`${users.length} user${users.length === 1 ? '' : 's'}`} />
 
             {users.length === 0 ? (
                 <EmptyState title="No users" />
             ) : (
-                <div className="overflow-x-auto rounded-xl border border-ink-700 bg-ink-850">
-                    <table className="w-full min-w-[560px] text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-ink-700 text-xs uppercase tracking-wide text-gray-500">
-                                <th className="px-4 py-3 font-medium">Name</th>
-                                <th className="px-4 py-3 font-medium">Email</th>
-                                <th className="px-4 py-3 font-medium">Role</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {users.map((user) => (
-                                <tr key={user.id} className="border-b border-ink-800 last:border-0 hover:bg-ink-800/60">
-                                    <td className="px-4 py-3 font-medium text-gray-100">{user.name}</td>
-                                    <td className="px-4 py-3 text-gray-400">{user.email}</td>
-                                    <td className="px-4 py-3">
-                                        <select
-                                            aria-label={`Role for ${user.name}`}
-                                            value={user.role}
-                                            onChange={(e) => changeRole(user, e.target.value as Role)}
-                                            className="rounded-lg border border-ink-600 bg-ink-800 px-2 py-1 text-xs text-gray-100 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-                                        >
-                                            {ROLES.map((role) => (
-                                                <option key={role} value={role}>
-                                                    {role}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <Card className="py-0">
+                    <CardContent className="px-0">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="pl-4">Name</TableHead>
+                                    <TableHead>Email</TableHead>
+                                    <TableHead>Role</TableHead>
+                                    <TableHead className="pr-4">Change role</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {users.map((user) => (
+                                    <TableRow key={user.id}>
+                                        <TableCell className="pl-4 font-medium">{user.name}</TableCell>
+                                        <TableCell className="font-mono text-xs text-muted-foreground">
+                                            {user.email}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge variant={ROLE_VARIANT[user.role]}>{user.role}</Badge>
+                                        </TableCell>
+                                        <TableCell className="pr-4">
+                                            <Select
+                                                aria-label={`Role for ${user.name}`}
+                                                className="h-8 w-36 text-xs"
+                                                value={user.role}
+                                                onChange={(e) => changeRole(user, e.target.value as Role)}
+                                            >
+                                                {ROLES.map((role) => (
+                                                    <option key={role} value={role}>
+                                                        {role}
+                                                    </option>
+                                                ))}
+                                            </Select>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
             )}
         </>
     );

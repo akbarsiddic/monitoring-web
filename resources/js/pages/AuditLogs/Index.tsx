@@ -1,7 +1,10 @@
-import EmptyState from '../../components/EmptyState';
-import PageHeader from '../../components/PageHeader';
+import { Badge } from '../../components/ui/badge';
+import { Card, CardContent } from '../../components/ui/card';
+import { EmptyState, PageHeader } from '../../components/ui/primitives';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip';
 import Authenticated from '../../layouts/Authenticated';
-import { formatAbsoluteJakarta } from '../../lib/format';
+import { formatAbsoluteJakarta, formatRelative } from '../../lib/format';
 import type { AuditLog, PageComponent } from '../../types';
 
 interface Props {
@@ -11,42 +14,57 @@ interface Props {
 const AuditLogsIndex: PageComponent<Props> = ({ logs }) => {
     return (
         <>
-            <PageHeader title="Audit Logs" subtitle={`${logs.length} entr${logs.length === 1 ? 'y' : 'ies'}`} />
+            <PageHeader title="Audit Logs" description={`${logs.length} entr${logs.length === 1 ? 'y' : 'ies'}`} />
 
             {logs.length === 0 ? (
                 <EmptyState title="No audit logs" />
             ) : (
-                <div className="overflow-x-auto rounded-xl border border-ink-700 bg-ink-850">
-                    <table className="w-full min-w-[720px] text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-ink-700 text-xs uppercase tracking-wide text-gray-500">
-                                <th className="px-4 py-3 font-medium">Action</th>
-                                <th className="px-4 py-3 font-medium">Subject</th>
-                                <th className="px-4 py-3 font-medium">User</th>
-                                <th className="px-4 py-3 font-medium">IP</th>
-                                <th className="px-4 py-3 font-medium">When</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {logs.map((log) => (
-                                <tr key={log.id} className="border-b border-ink-800 last:border-0 hover:bg-ink-800/60">
-                                    <td className="px-4 py-3 font-mono text-xs text-cyan-300">{log.action}</td>
-                                    <td className="px-4 py-3 font-mono text-xs text-gray-400">
-                                        {log.subject_type}
-                                        {log.subject_id !== null ? ` #${log.subject_id}` : ''}
-                                    </td>
-                                    <td className="px-4 py-3 text-xs text-gray-400">
-                                        {log.user_id !== null ? `#${log.user_id}` : '—'}
-                                    </td>
-                                    <td className="px-4 py-3 font-mono text-xs text-gray-400">{log.ip ?? '—'}</td>
-                                    <td className="px-4 py-3 text-xs text-gray-400">
-                                        {formatAbsoluteJakarta(log.created_at)}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <Card className="py-0">
+                    <CardContent className="px-0">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="pl-4">Action</TableHead>
+                                    <TableHead>Subject</TableHead>
+                                    <TableHead>User</TableHead>
+                                    <TableHead>IP</TableHead>
+                                    <TableHead className="pr-4">When</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {logs.map((log) => (
+                                    <TableRow key={log.id}>
+                                        <TableCell className="pl-4">
+                                            <Badge variant="secondary" className="font-mono text-xs">
+                                                {log.action}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell className="font-mono text-xs text-muted-foreground">
+                                            {log.subject_type}
+                                            {log.subject_id !== null ? ` #${log.subject_id}` : ''}
+                                        </TableCell>
+                                        <TableCell className="tabular text-xs text-muted-foreground">
+                                            {log.user_id !== null ? `#${log.user_id}` : '—'}
+                                        </TableCell>
+                                        <TableCell className="font-mono text-xs text-muted-foreground">
+                                            {log.ip ?? '—'}
+                                        </TableCell>
+                                        <TableCell className="tabular pr-4 text-xs text-muted-foreground">
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <span className="cursor-help underline decoration-muted-foreground/40 decoration-dotted underline-offset-4">
+                                                        {formatRelative(log.created_at)}
+                                                    </span>
+                                                </TooltipTrigger>
+                                                <TooltipContent>{formatAbsoluteJakarta(log.created_at)}</TooltipContent>
+                                            </Tooltip>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
             )}
         </>
     );

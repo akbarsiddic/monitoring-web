@@ -1,54 +1,62 @@
 import { Link } from '@inertiajs/react';
+import { ArrowUpRight } from 'lucide-react';
 import type { DeviceLive, DeviceSummary, SeriesPoint } from '../types';
+import { Card } from './ui/card';
+import { DeviceStatusBadge } from './StatusBadge';
 import LiveValue from './LiveValue';
 import Sparkline from './Sparkline';
-import StatusBadge from './StatusBadge';
 
-interface Props {
+export default function DeviceCard({
+    device,
+    live,
+    sparkline,
+}: {
     device: DeviceSummary;
     live?: DeviceLive | null;
     sparkline?: SeriesPoint[];
-}
-
-export default function DeviceCard({ device, live, sparkline }: Props) {
+}) {
     const status = live?.status ?? device.status;
     const keyTags = [...device.tags]
-        .filter((tag) => !tag.hidden)
+        .filter((tag) => !tag.hidden && tag.unit !== '')
         .sort((a, b) => a.sort - b.sort)
         .slice(0, 4);
 
     return (
-        <Link
-            href={`/devices/${device.id}`}
-            className="group flex flex-col gap-3 rounded-xl border border-ink-700 bg-ink-850 p-4 transition-colors hover:border-cyan-500/40 hover:bg-ink-800"
-        >
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold text-gray-100">{device.name}</h3>
-                    <p className="mt-0.5 truncate font-mono text-xs text-gray-500">{device.key}</p>
-                </div>
-                <StatusBadge status={status} />
-            </div>
-
-            {keyTags.length > 0 ? (
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-                    {keyTags.map((tag) => (
-                        <div key={tag.id} className="flex min-w-0 flex-col">
-                            <span className="truncate text-[11px] text-gray-500">{tag.name}</span>
-                            <LiveValue
-                                value={live?.tags[tag.key]}
-                                unit={tag.unit}
-                                decimals={tag.decimals}
-                                className="font-mono text-sm tabular-nums text-gray-100"
-                            />
+        <Link href={`/devices/${device.id}`} className="group block focus:outline-none">
+            <Card className="gap-4 py-5 transition-shadow group-hover:shadow-md group-focus-visible:ring-[3px] group-focus-visible:ring-ring/30">
+                <div className="flex items-start justify-between gap-3 px-5">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                            <h3 className="truncate font-semibold leading-tight">{device.name}</h3>
+                            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                         </div>
-                    ))}
+                        <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{device.key}</p>
+                    </div>
+                    <DeviceStatusBadge status={status} />
                 </div>
-            ) : (
-                <p className="text-xs text-gray-600">No tags configured</p>
-            )}
 
-            <Sparkline data={sparkline ?? []} height={40} />
+                {keyTags.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 px-5">
+                        {keyTags.map((tag) => (
+                            <div key={tag.id} className="flex min-w-0 flex-col gap-0.5">
+                                <span className="truncate text-xs text-muted-foreground">{tag.name}</span>
+                                <LiveValue
+                                    live={live?.tags[tag.key]}
+                                    unit={tag.unit}
+                                    decimals={tag.decimals}
+                                    size="sm"
+                                />
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="px-5 text-sm text-muted-foreground">No tags configured</p>
+                )}
+
+                <div className="px-2">
+                    <Sparkline data={sparkline ?? []} height={44} />
+                </div>
+            </Card>
         </Link>
     );
 }

@@ -1,5 +1,7 @@
 # Web Monitoring
 
+[![CI](https://github.com/akbarsiddic/monitoring-web/actions/workflows/ci.yml/badge.svg)](https://github.com/akbarsiddic/monitoring-web/actions/workflows/ci.yml)
+
 Read-only industrial IoT monitoring for Modbus RTU devices. Polls a power meter
 (ACREL AMC72L) and a temperature/humidity sensor over USB-RS485, stores every reading with a
 quality flag, shows live values in under a second, keeps history with charts and exports, and
@@ -93,13 +95,50 @@ With no adapter attached, devices report `stale` with reason *no serial port* �
 Seeded users: `admin@example.com`, `engineer@example.com`, `operator@example.com`,
 `viewer@example.com` (password `password`).
 
+## Production
+
+The app, Postgres and Redis run in Docker; the poller runs on the host because it must own the
+USB serial port.
+
+```bash
+cp .env.production.example .env      # set APP_KEY, APP_URL, POSTGRES_PASSWORD
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec app ./monitoring migrate --force
+docker compose -f docker-compose.prod.yml exec app ./monitoring db:seed
+```
+
+Full runbook (service topology, reverse proxy, backups, upgrades, capacity), plus the poller's
+systemd unit: **[docs/PRODUCTION.md](docs/PRODUCTION.md)**. Security posture and the deployment
+checklist: **[SECURITY.md](SECURITY.md)**.
+
+Configuration that matters in production:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APP_URL` | — | The only host answered (and its subdomains); set it to the real hostname |
+| `APP_KEY` | — | Sessions and cookies; generate once, back it up |
+| `SAMPLE_RETENTION_DAYS` | `7` | Raw samples older than this are pruned nightly at 03:10 |
+| `POLLER_API_PORT` | `8001` | Where the poller's HTTP API listens (loopback only) |
+
 ## Make targets
 
-`up`/`down` (infra) · `migrate` · `seed` · `dev` · `build` · `poller` · `sim` · `test` · `clean`.
+`setup` · `up`/`down` (infra) · `migrate` · `seed` · `dev` · `build` · `poller` · `sim` · `test` ·
+`check` · `clean`.
+
+## Tests
+
+```bash
+make test      # go test ./... && pytest
+make check     # tsc --noEmit && vp check
+```
+
+CI runs the same three gates (Go, frontend, poller) on every push and pull request.
 
 ## Docs
 
 - `PRD-WEB-MONITORING.md` — the full product spec.
 - `docs/CONTRACT.md` — schema, Redis keys, API, and Inertia props (the integration contract).
 - `docs/DEMO-SCRIPT.md` — step-by-step verification for the hardware demo.
+- `docs/PRODUCTION.md` — deployment runbook.
+- `SECURITY.md` — security posture and deployment checklist.
 - `DECISIONS.md` — architecture decisions and why.
