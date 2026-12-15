@@ -246,11 +246,11 @@ func evaluateDeviceStatus(ctx context.Context, device models.Device) error {
 
 	switch current {
 	case "offline", "stale":
+		severity := "warning"
+		if current == "offline" {
+			severity = "critical"
+		}
 		if active == nil {
-			severity := "warning"
-			if current == "offline" {
-				severity = "critical"
-			}
 			alarm := models.Alarm{
 				DeviceID:  device.ID,
 				State:     AlarmStateRaised,
@@ -260,6 +260,12 @@ func evaluateDeviceStatus(ctx context.Context, device models.Device) error {
 				DedupeKey: dedupe,
 			}
 			return model.Create(ctx, &alarm)
+		}
+		if active.Severity != severity {
+			return model.Update(ctx, active, db.Values{
+				"severity": severity,
+				"message":  statusMessage(current, status["reason"]),
+			})
 		}
 	case "online":
 		if active != nil {

@@ -23,6 +23,10 @@ type BehaviorForm struct {
 }
 
 func Index(r *web.Request) *web.Response {
+	if err := auth.Authorize(r, models.ManageDevices()); err != nil {
+		return web.Fail(err)
+	}
+
 	devices, err := model.Query[models.Device]().
 		WhereEq("transport", "sim").
 		OrderBy("key").

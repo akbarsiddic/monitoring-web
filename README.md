@@ -37,36 +37,49 @@ humidity ─┘   ┌──────────────┐  samples     
 ## Quickstart
 
 ```bash
-# 1. infrastructure (Postgres + Redis)
-make up
-
-# 2. database
+make setup         # .venv + Python deps + npm install (once)
+make up            # Postgres + Redis
 make migrate
-make seed          # admin + demo users, devices/tags from config/devices/*.yaml
-
-# 3. app (terminal 1) — hot reload + Vite
-make dev
-
-# 4. simulator (terminal 2) — a virtual AMC72L + humidity sensor
-make sim
-
-# 5. poller (terminal 3)
-make poller
+make seed          # users, devices/tags from config/devices/*.yaml
+make dev           # app + queue + scheduler + Vite (terminal 1)
 ```
 
 Open http://localhost:8000 and log in as `admin@example.com` / `password`.
 
-### Real devices (USB-RS485)
+### Then pick a data source
 
-1. Plug the USB-RS485 adapter into the Mac. The poller auto-detects `/dev/cu.usbserial-*`
-   (CH340/FTDI/CP210x). Confirm with `ls /dev/cu.*`.
-2. Wire A/B (and GND if present) to the device's RS485 A/B. Match baud/parity/unit id in
-   `config/devices/*.yaml` (AMC72L default: 9600 8N1, unit id 1; see the device's front panel).
-3. `make poller` — live values appear within one poll interval. Use **Devices → test read** to
-   compare every tag against the meter's own display before trusting it.
+**A. Virtual devices (no hardware).** Start the poller, then set each device's transport to
+`sim` on **Devices → edit → Transport = sim → Save**:
 
-The humidity sensor is a *generic* profile (temp `0x0000`÷10, RH `0x0001`÷10, FC03) — edit its
-registers/scale/unit-id in the UI if your model differs.
+```bash
+make poller        # terminal 2
+```
+
+**B. Standalone simulator over a real serial link** (closest to hardware, exercises the real
+Modbus serial client + framing):
+
+```bash
+make sim             # defaults to the AMC72L profile; prints a PTY path on the first line
+make sim ARGS="--profile ../config/devices/humidity-bench.yaml"
+```
+
+Then set that device's **Transport = rtu** and **Port = the printed path** in the UI, and run
+`make poller`.
+
+**C. Real hardware.**
+
+1. Plug the USB-RS485 adapter into the Mac (CH340/FTDI/CP210x). Confirm with `ls /dev/cu.*`.
+2. Wire A/B (and GND) to the device's RS485 A/B. Match the meter's panel settings (AMC72L
+default: address 1, 9600 8N1).
+3. Leave **Port** empty and the poller auto-detects the adapter — it only ever opens a known
+USB-serial device, never a random `/dev/cu.*`.
+4. `make poller` — live values appear within one poll interval. Use **Devices → test read** to
+compare every tag against the meter's own display before trusting it.
+
+The humidity sensor is a *generic* profile (temp `0x0000`÷10 signed, RH `0x0001`÷10, FC03) — edit
+its registers/scale/unit-id in the UI if your model differs.
+
+With no adapter attached, devices report `stale` with reason *no serial port* — never a fake value.
 
 ## Login & roles
 

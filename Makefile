@@ -1,6 +1,7 @@
 SHELL := /bin/bash
 PY := .venv/bin/python
 POLLER_ENV := PYTHONPATH=poller/src
+ARGS ?=
 
 .PHONY: help infra up down dev build migrate seed poller sim test check clean
 
@@ -52,8 +53,7 @@ poller:
 	cd poller && $(POLLER_ENV) ../$(PY) -m modbus_poller
 
 sim:
-	cd poller && $(POLLER_ENV) ../$(PY) -m modbus_simulator $(ARGS)
-
+	cd poller && $(POLLER_ENV) ../$(PY) -m modbus_simulator --profile ../config/devices/amc72l-bench.yaml $(ARGS)
 test:
 	go test ./...
 	cd poller && ../$(PY) -m pytest tests -q

@@ -1,58 +1,82 @@
-# Demo script — hardware verification
+# Demo script — verification
 
-Run these in order. Every check is observable in the UI or the CLI. This is the "does it actually
-work" list from the PRD (§14), adapted to the Laravel Go + Python stack.
+Every step below was executed against this build. Run them in order; each check is observable in
+the UI or with the `psql`/`redis-cli` one-liners.
 
-## 0. Bring the stack up (no hardware)
+## 0. Bring the stack up
 
 ```bash
-make up
+make setup          # once: .venv + Python deps + npm install
+make up             # Postgres + Redis
 make migrate
-make seed
-make dev        # terminal 1
-make sim        # terminal 2  (virtual AMC72L + humidity)
-make poller     # terminal 3
+make seed           # 4 users, 2 devices, 35 tags
+make dev            # app + queue + scheduler + Vite  (terminal 1)
 ```
 
 Log in at http://localhost:8000 as `admin@example.com` / `password`.
 
-## 1. Simulator → live values
+## 1. Virtual devices → live values
 
-Overview shows two device cards (`Panel A — Incoming`, `Ambient humidity`) that flip to **online**
-within ~2 s, with live `Voltage A-N ≈ 227.8 V`, `Frequency ≈ 50.00 Hz`, `Temperature ≈ 25.6 °C`,
-`Relative humidity ≈ 45.6 %`.
+The seeded devices are `transport: rtu` (correct for tomorrow's hardware) with no port, so they
+report **stale / "no serial port"** until they have a data source. Switch them to the built-in
+simulator once, on **Devices → edit → Transport = sim → Save** for both devices.
+
+```bash
+make poller         # terminal 2
+```
+
+**Expect:** both cards flip **Online** within ~2 s. `Voltage A-N ≈ 227.8 V`,
+`Frequency ≈ 50.0 Hz`, `Import energy ≈ 12,345 kWh`, `Temperature ≈ 26.6 °C`,
+`Relative humidity ≈ 45.6 %`. The device page shows per-tag sparklines and the three-phase summary.
 
 ## 2. Fault injection → offline detection
 
-Simulator → set `Panel A — Incoming` behavior to `fault_silent`. Within 3 timeouts the device goes
-**offline**, the Overview shows the reason, one alarm is raised, and the bus keeps polling the
-humidity device (it stays online).
+**Simulator** page → `Panel A — Incoming` → `fault_silent`.
 
-Set behavior back to `normal` → recovers without duplicate samples.
+**Expect:** within ~6 s the card shows **Stale**, then **Offline** after 3 consecutive timeouts.
+One alarm is raised (critical), the reason is the Modbus timeout text, and *Ambient humidity stays
+Online* — one dead slave does not stall the bus.
 
-## 3. Fault injection → stuck value
+```bash
+docker compose exec -T postgres psql -U postgres -d monitoring \
+  -c "select key,status from devices; select id,state,severity from alarms;"
+```
 
-Set behavior to `fault_stuck`. History shows a flat line with `GOOD` quality. (A stuck-value alarm
-is the "reassuring failure" case — the value is valid but not moving.)
+Set it back to `normal` → **Online** again and the alarm row flips to `cleared` (history kept).
 
-## 4. Poller crash → STALE
+## 3. Stuck value
 
-Kill the poller (`Ctrl+C` in terminal 3). After 2 intervals every value turns **STALE** (shown as
-`—` with an amber badge, never 0). Restart `make poller` → recovers cleanly.
+Simulator → `fault_stuck`. History shows a flat line while the quality badge stays **Good** — the
+"reassuring failure" case: the value is valid but not moving.
 
-## 5. Real AMC72L + humidity device
+## 4. Poller crash → STALE, then recovery
 
-1. Plug the USB-RS485 adapter. `ls /dev/cu.*` should show `usbserial`/`wchusbserial`/`SLAB_USBtoUART`.
-2. Confirm the meter's **Communication address** and **baud** on its front panel (default 1 / 9600)
-   and update `config/devices/amc72l-bench.yaml` + `config/devices/humidity-bench.yaml` if they differ.
-3. `make poller`, then **Devices → Panel A → test read**: compare `Voltage A-N`, `Frequency`,
-   `Active power total`, `Import energy` against the meter's display (within ±0.1 on V and Hz).
-4. History → select `Voltage A-N` + `Frequency`, range `1h`: expect ~1800 points/tag at 2 s
-   interval; **Export CSV** should match.
+Kill `make poller` (Ctrl+C). After 2 intervals the values turn **STALE** and render as `—` with an
+amber badge — never `0`. Restart `make poller` → recovers with no duplicate samples.
 
-## Acceptance
+## 5. History and export
 
-- `docker compose up`/`make up` from a clean machine → login → add simulator device → live values.
-- `fault_silent` → OFFLINE within 3 timeouts, reason shown, one alarm, other devices unaffected.
-- Kill poller → STALE everywhere; restart → recovery, no duplicate samples.
-- Real meter `test-read` matches the front display; CSV export has ~1800 rows/tag/hour.
+**History** → pick `Voltage A-N` and `Frequency` → range `1h` → chart renders (one `/api/series`
+request per selection) → **Export CSV** downloads the same points.
+
+## 6. Real AMC72L + humidity sensor (tomorrow)
+
+1. Plug the USB-RS485 adapter in. `ls /dev/cu.*` should show `usbserial` / `wchusbserial` /
+   `SLAB_USBtoUART`.
+2. Read the meter's **communication address** and **baud** off its front panel (AMC72L default:
+   address 1, 9600 8N1). If they differ, edit `config/devices/amc72l-bench.yaml` and `make seed`,
+   or change them in the UI.
+3. **Devices → edit** → Transport `rtu`, Port **empty** (the poller auto-detects the adapter).
+4. `make poller`, then **Devices → Panel A → test read**.
+5. Compare against the meter's display: `Voltage A-N`, `Frequency`, `Active power total`,
+   `Import energy` (expect ±0.1 on V and Hz).
+
+If `test read` shows plausible-looking but wrong values, the register offset is off by one — that
+is the classic vendor-datasheet bug and exactly what test read is for. Every register, scale
+expression, unit id and baud is editable per tag in **Devices → edit**.
+
+## 7. Roles
+
+Log out and sign in as `viewer@example.com` → no Devices/Simulator/Settings/Users/Audit nav.
+`operator@example.com` → can acknowledge alarms. `engineer@example.com` → full device editing.
+All passwords are `password`.

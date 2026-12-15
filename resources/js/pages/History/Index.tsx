@@ -91,7 +91,8 @@ const HistoryIndex: PageComponent<Props> = ({ devices, tags }) => {
     const [error, setError] = useState<string | null>(null);
 
     const tagById = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
-    const { from, to } = computeRange(preset, customFrom, customTo);
+
+    const { from, to } = useMemo(() => computeRange(preset, customFrom, customTo), [preset, customFrom, customTo]);
 
     const selectedKey = selectedTags.join(',');
 
