@@ -19,3 +19,10 @@
 /storage/framework/air
 /storage/framework/air-queue
 Thumbs.db
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
