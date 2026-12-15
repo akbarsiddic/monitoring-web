@@ -229,8 +229,18 @@ class Poller:
 
         self._on_success(device, state, now, tags, registers)
 
+    def _drop_client(self, device):
+        # A re-plugged USB adapter is a new device node; the cached pyserial handle
+        # still points at the old one and every read times out.
+        if device.transport == "sim":
+            return
+        cached = self._clients.pop(device.id, None)
+        if cached:
+            self._close_client(cached[1])
+
     def _on_failure(self, device, state, now, timeout, reason):
         state.on_failure(timeout, now)
+        self._drop_client(device)
         self._write_device_status(device, state, reason)
         self._mark_tags(device, state)
 
