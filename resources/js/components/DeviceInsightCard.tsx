@@ -84,7 +84,3 @@ export default function DeviceInsightCard({ insight }: { insight: DeviceInsight 
         </Card>
     );
 }
-
-export function insightDot(tone: InsightTone): string {
-    return TONE[tone]?.chip ?? 'text-muted-foreground';
-}
