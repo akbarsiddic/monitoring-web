@@ -1,0 +1,48 @@
+name: Bug report
+description: Something is broken or reports a wrong value
+labels: [bug]
+body:
+    - type: textarea
+      id: what
+      attributes:
+          label: What happened
+          description: What you expected instead, and how you know.
+      validations:
+          required: true
+    - type: textarea
+      id: reproduce
+      attributes:
+          label: Steps to reproduce
+          placeholder: |
+              1. Device profile ...
+              2. Open Devices -> test read
+              3. ...
+      validations:
+          required: true
+    - type: dropdown
+      id: area
+      attributes:
+          label: Area
+          options:
+              - Poller / Modbus
+              - Device profile / register map
+              - Live values or insight
+              - History / series API
+              - Alarms
+              - UI
+              - Deployment
+      validations:
+          required: true
+    - type: textarea
+      id: evidence
+      attributes:
+          label: Evidence
+          description: |
+              Device profile YAML, `test read` output, what the device's own display shows,
+              relevant log lines. Redact hostnames and passwords.
+          render: shell
+    - type: input
+      id: version
+      attributes:
+          label: Version or commit
+          placeholder: 0.1.0 / commit sha

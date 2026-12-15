@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest a capability or a device profile
+labels: [enhancement]
+body:
+    - type: textarea
+      id: problem
+      attributes:
+          label: The problem
+          description: What are you unable to see or do today? Describe the situation, not the solution.
+      validations:
+          required: true
+    - type: textarea
+      id: proposal
+      attributes:
+          label: What you would like
+    - type: checkboxes
+      id: constraints
+      attributes:
+          label: Constraints
+          options:
+              - label: This does not require writing to a device (the project is read-only by design)
+                required: true
+    - type: textarea
+      id: device
+      attributes:
+          label: If this is a device profile
+          description: Make, model, and a link to the Modbus register manual.

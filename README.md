@@ -155,6 +155,25 @@ deployment checklist: **[SECURITY.md](SECURITY.md)**.
 | `SAMPLE_RETENTION_DAYS` | `7` | raw samples pruned nightly at 03:10 |
 | `POLLER_API_PORT` | `8001` | poller HTTP API (loopback only) |
 
+## Contributing
+
+Issues and pull requests are welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)** for the setup,
+the gates a change must pass, and the four domain rules the project does not bend
+(no device writes, no fake values, units from config, one owner per serial port).
+
+```bash
+make test     # go test ./... && pytest
+make check    # tsc --noEmit && vp check
+make lint     # gofmt + go vet + ruff
+```
+
+By participating you agree to the [code of conduct](CODE_OF_CONDUCT.md). Release history lives in
+[CHANGELOG.md](CHANGELOG.md).
+
+## Licence
+
+MIT — see [LICENSE.md](LICENSE.md).
+
 ## Docs
 
 - `PRD-WEB-MONITORING.md` — the product spec
