@@ -43,42 +43,43 @@ export default function DeviceInsightCard({ insight }: { insight: DeviceInsight 
     const { Icon } = tone;
 
     return (
-        <Card className={cn('mb-6 gap-5 border', tone.ring)}>
-            <div className="flex flex-col gap-4 px-6 md:flex-row md:items-start md:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                    <span className={cn('mt-0.5 shrink-0', tone.chip)}>
-                        <Icon className="size-5" />
-                    </span>
-                    <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-base font-semibold tracking-tight">{insight.headline}</h2>
-                            <span
-                                className={cn(
-                                    'rounded-full bg-background/70 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide',
-                                    tone.chip,
-                                )}
-                            >
-                                {tone.label}
-                            </span>
-                        </div>
-                        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{insight.summary}</p>
+        <Card className={cn('mb-6 gap-0 overflow-hidden border py-0', tone.ring)}>
+            <div className="flex items-start gap-3 px-6 py-5">
+                <span className={cn('mt-0.5 shrink-0', tone.chip)}>
+                    <Icon className="size-5" />
+                </span>
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base font-semibold tracking-tight">{insight.headline}</h2>
+                        <span
+                            className={cn(
+                                'rounded-full bg-background/70 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide',
+                                tone.chip,
+                            )}
+                        >
+                            {tone.label}
+                        </span>
                     </div>
+                    <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{insight.summary}</p>
                 </div>
             </div>
 
             {insight.facts.length > 0 ? (
-                <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-t px-6 sm:grid-cols-3 lg:grid-cols-6">
-                    {insight.facts.map((fact) => (
-                        <div key={fact.label} className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                {fact.label}
-                            </span>
-                            <span className={cn('tabular truncate text-sm font-medium', FACT_TONE[fact.tone ?? 'ok'])}>
-                                {fact.value}
-                            </span>
-                        </div>
-                    ))}
-                </div>
+                <>
+                    <div className="mx-6 border-t" />
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-8 gap-y-4 px-6 py-5">
+                        {insight.facts.map((fact) => (
+                            <div key={fact.label} className="flex min-w-0 flex-col gap-1">
+                                <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                    {fact.label}
+                                </span>
+                                <span className={cn('tabular text-sm font-medium', FACT_TONE[fact.tone ?? 'ok'])}>
+                                    {fact.value}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </>
             ) : null}
         </Card>
     );
