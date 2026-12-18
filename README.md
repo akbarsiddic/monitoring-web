@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/akbarsiddic/monitoring-web/actions/workflows/ci.yml/badge.svg)](https://github.com/akbarsiddic/monitoring-web/actions/workflows/ci.yml)
 
+![The monitoring-web repository page](REPLACE_ME)
+
 Read-only industrial IoT monitoring for Modbus RTU devices. It polls a power meter and a
 temperature/humidity sensor over USB-RS485, stores every reading with a quality flag, shows live
 values in under a second, keeps history with charts and CSV export, and raises alarms with
