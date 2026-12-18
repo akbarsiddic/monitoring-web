@@ -1,4 +1,6 @@
 # Web Monitoring
+<img width="2048" height="1334" alt="Web Monitoring" src="https://github.com/user-attachments/assets/c16ca8c3-5371-4fa2-a616-9b4b23ede234" />
+
 
 [![CI](https://github.com/akbarsiddic/monitoring-web/actions/workflows/ci.yml/badge.svg)](https://github.com/akbarsiddic/monitoring-web/actions/workflows/ci.yml)
 
